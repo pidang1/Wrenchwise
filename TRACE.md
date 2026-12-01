@@ -91,3 +91,22 @@ The playbook is written for a coding agent running on the user's own computer (C
 - `index.html` is unchanged.
 
 **Tests.** NOT RUN. Node is not installed on this computer and the browser pane could not open local files, so `api/data.js` has not been executed. Review by reading only. It gets its first real test after the user connects the database and redeploys (see SETUP.md). The Entry 1 baseline still holds because index.html did not change.
+
+---
+
+## Entry 5 — 2026-12-01 — Step 1 verified; dataset decisions from the B1-B3 inputs/outputs doc
+
+**Prompt.** User connected the Upstash database in Vercel (prefix KV), asked me to run the write/read test, then shared the B1-B3 solution overview (six inputs, five outputs) and asked whether it changes the dataset. Decisions: (1) unverified seed data does not count toward prices, but a seed record that comes with a verified receipt becomes verified; (2) replace the shop score with the Beli-style model; (3) shop invoice export is a placeholder.
+
+**Response summary.** Listed what changes in the dataset (source and verified fields, new collections, checks log, posted rates kept separate) and which items conflicted with earlier decisions. Recorded the decisions in CLAUDE.md.
+
+**Code changes.** CLAUDE.md and this file only. index.html and api/data.js unchanged.
+
+**Tests (step 1, live site).**
+
+| Test | Result |
+|---|---|
+| GET /api/data health check | Pass: {"ok":true,"configured":true} |
+| POST invoices test record | Pass: {"ok":true,"count":1} |
+| GET ?c=invoices returns the record with _at | Pass |
+| Test record deleted from Upstash (ww:invoices) | Pending: the user is deleting it in the Data Browser |

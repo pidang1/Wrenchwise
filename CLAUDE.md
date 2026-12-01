@@ -80,6 +80,21 @@ that no shop can pay to influence. Full business context is in SPEC.md.
 - Shops: REAL Boston shops (OpenStreetMap), with NO seeded ratings. Scores appear only after a
   verified invoice is logged in-app. Sample prices stay labeled "Sample prices".
 
+## Dataset decisions (2026-12-01, after the B1-B3 inputs/outputs doc)
+- Seed data (Reddit posts, mystery-shopper quotes) is stored with verified:false and does NOT
+  count toward percentiles or n. If a seed record comes with a receipt and the reviewer checks
+  it, it becomes verified:true and counts.
+- Shop score and reviews: REPLACE the 0.5/0.3/0.2 formula and Yes/Mostly/No questions with the
+  Beli-style model ("liked it" rating plus "better than shop X" pairwise comparison, entered
+  after a receipt is uploaded). Approved to change module 6/7; price fairness still comes from
+  invoices. Ratings still count only after the invoice is verified.
+- Shop invoice export (bulk CSV, source C): placeholder only, not built for the demo.
+- Price records get: source (receipt, shop_export, reddit, mystery_shopper, labor_guide),
+  verified flag, shop_id, car year/make/model/type, ZIP, parts, hours, labor, paid, date.
+- New collections to come: checks (for the admin log), receipts (pending/verified), posted
+  rates and promotions (display only, never in percentiles), reviews. Posted-price mismatch
+  flag is an alert only and never changes a verdict or score.
+
 ## Data sources (approved direction)
 - Data sources:
   - Prices: replace hand-typed ranges with a table of individual invoices (job, car type, ZIP,
