@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wrenchwise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --f:"Schibsted Grotesk",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --desk:#C8CCC7; --frame:#121513;
+  --concrete:#E8EAE6; --card:#FFFFFF; --sunk:#F1F2EF; --ink:#1A1F1C; --ink2:#5E6762; --line:#D8DBD6;
+  --green:#163D2E; --on-green:#F2F5F1; --on-green2:rgba(242,245,241,.7);
+  --z-fair:#9BE3B1; --z-high:#F0B04A; --z-very:#E2533F;
+  --fair:#1F7A4A; --fair-bg:#E0F2E5; --high:#9A5C0C; --high-bg:#FAEACD; --very:#B3311E; --very-bg:#F9DCD6;
+  --nav:#1A1F1C; --nav-ink:rgba(242,245,241,.62); --nav-on:#F2F5F1; --nav-on-ink:#1A1F1C;
+  --land:#E0E2DC; --water:#C2D6D4; --road:#FFFFFF; --road-edge:#CDD1CB; --maplabel:#7D8680;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --desk:#070908; --frame:#000;
+  --concrete:#0F1311; --card:#181D1A; --sunk:#202622; --ink:#E8ECE8; --ink2:#9AA39E; --line:#2A312D;
+  --green:#17402F; --fair:#72CC94; --fair-bg:#17321F; --high:#E7A54C; --high-bg:#382A12; --very:#F07563; --very-bg:#3D1C17;
+  --nav:#262D29; --nav-on:#E8ECE8; --nav-on-ink:#0F1311;
+  --land:#161B18; --water:#11282A; --road:#272E2A; --road-edge:#1D2320; --maplabel:#7B857F;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --desk:#070908; --frame:#000;
+  --concrete:#0F1311; --card:#181D1A; --sunk:#202622; --ink:#E8ECE8; --ink2:#9AA39E; --line:#2A312D;
+  --green:#17402F; --fair:#72CC94; --fair-bg:#17321F; --high:#E7A54C; --high-bg:#382A12; --very:#F07563; --very-bg:#3D1C17;
+  --nav:#262D29; --nav-on:#E8ECE8; --nav-on-ink:#0F1311;
+  --land:#161B18; --water:#11282A; --road:#272E2A; --road-edge:#1D2320; --maplabel:#7B857F;
+  color-scheme:dark;}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+.phone.greenbar{background:var(--green)}.greenbar .status{color:var(--on-green)}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--desk);color:var(--ink);font:400 16px/1.45 var(--f);font-feature-settings:"tnum" 1;display:flex;align-items:center;justify-content:center;-webkit-font-smoothing:antialiased}
+button{font-family:var(--f)}
+.phone{width:393px;height:852px;max-height:calc(100% - 32px);border-radius:58px;border:11px solid var(--frame);background:var(--concrete);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000;z-index:30}
+.status{position:relative;z-index:30;flex:none;height:52px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-weight:600;font-size:15px;transition:color .4s}
+.splashing .status{color:var(--on-green)}
+.homebar{position:absolute;z-index:30;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--ink);opacity:.8}
+@media (max-width:500px){.phone{width:100%;height:100%;max-height:none;border:0;border-radius:0}.island,.status,.homebar{display:none}}
+.app{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--concrete)}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.content.has-tabs{padding-bottom:96px}
+.content.green{background:var(--green);color:var(--on-green)}
+.pad{padding:6px 20px 32px}
+
+/* type */
+h1{font-weight:700;font-size:30px;line-height:1.04;letter-spacing:-.035em;margin:0}
+h2{font-weight:700;font-size:28px;line-height:1.08;letter-spacing:-.03em;margin:0 0 6px}
+h3{font-weight:600;font-size:18px;letter-spacing:-.015em;margin:0}
+.sub{color:var(--ink2);margin:0 0 22px;max-width:32ch}
+.muted{color:var(--ink2);font-size:14px}
+
+/* top bars */
+.top{flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:6px 16px 8px}
+.top .ttl{text-align:center;font-weight:600;font-size:17px}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.home-top{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+.wordmark{display:flex;align-items:center;gap:7px;font-weight:800;font-size:21px;letter-spacing:-.045em}
+.tag{font-size:13px;font-weight:500;color:var(--ink2);border:1.5px solid var(--line);border-radius:999px;padding:4px 11px}
+
+/* steps (car, quote, verdict is a real sequence) */
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 22px}
+.steps3 div{font-size:13px;color:var(--ink2);font-weight:500}
+.steps3 div::before{content:"";display:block;height:4px;border-radius:2px;background:var(--line);margin-bottom:7px}
+.steps3 .on{color:var(--ink)}
+.steps3 .on::before{background:var(--green)}
+
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border-radius:999px;border:0;font-weight:600;font-size:17px;letter-spacing:-.01em;cursor:pointer;transition:transform .12s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--green);color:var(--on-green)}
+.btn-light{background:var(--on-green);color:#163D2E}
+.btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);margin-top:10px}
+.link{background:none;border:0;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;padding:6px 0;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+:focus-visible{outline:2.5px solid var(--z-high);outline-offset:2px}
+
+/* hero */
+.hero{background:var(--green);color:var(--on-green);border-radius:28px;padding:22px 20px 20px;margin-bottom:28px}
+.hero-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.hero h1{flex:1;font-size:29px}
+.hero .gauge{width:104px;flex:none;margin-top:6px}
+.hero p{color:var(--on-green2);margin:16px 0 20px;max-width:30ch;font-size:15px}
+
+/* gauge */
+.gauge{display:block}
+.needle{transform-origin:130px 122px}
+.sneedle{transform-origin:130px 122px;animation:sweep 1.3s cubic-bezier(.45,0,.3,1) forwards}
+@keyframes sweep{0%{transform:rotate(0)}55%{transform:rotate(176deg)}76%{transform:rotate(30deg)}88%{transform:rotate(52deg)}100%{transform:rotate(45deg)}}
+.slit{animation:lit 1.3s ease forwards}
+@keyframes lit{0%,78%{opacity:.3}100%{opacity:1}}
+.wobble{transform-origin:130px 122px;animation:wob 1s ease-in-out infinite alternate}
+@keyframes wob{from{transform:rotate(25deg)}to{transform:rotate(155deg)}}
+.vneedle{transform-origin:130px 122px;transition:transform 1.1s cubic-bezier(.3,1.35,.5,1)}
+@media (prefers-reduced-motion:reduce){.vneedle,.wobble{transition:none;animation:none}}
+
+/* splash */
+.splash{position:absolute;inset:0;z-index:20;background:var(--green);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;cursor:pointer}
+.splash .gauge{width:240px;will-change:transform}
+.splash .wm{color:var(--on-green);opacity:0;animation:fade .45s ease .8s forwards}
+@keyframes fade{to{opacity:1}}
+
+/* sections */
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 12px}
+.hscroll{display:flex;gap:10px;overflow-x:auto;margin:0 -20px 28px;padding:0 20px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.mini{flex:none;width:148px;background:var(--card);border-radius:20px;padding:14px;border:0;text-align:left;color:var(--ink);cursor:pointer}
+.mini strong{display:block;font-weight:600;font-size:15px;line-height:1.2;margin-top:12px;letter-spacing:-.01em}
+.badge{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;color:#fff;font-weight:700;font-size:17px;letter-spacing:-.02em}
+.badge.lg{width:72px;height:72px;border-radius:22px;font-size:30px}
+.row{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:0;border-radius:20px;padding:14px;margin-bottom:8px;text-align:left;color:var(--ink);cursor:pointer;font-size:16px}
+.row .grow{flex:1;min-width:0}
+.row strong{font-weight:600;letter-spacing:-.01em}
+.vt{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.vt.fair{background:var(--fair-bg);color:var(--fair)} .vt.high{background:var(--high-bg);color:var(--high)} .vt.very{background:var(--very-bg);color:var(--very)} .vt.unknown{background:var(--sunk);color:var(--ink2)}
+.fair{color:var(--fair)} .high{color:var(--high)} .very{color:var(--very)}
+.empty{color:var(--ink2);padding:28px 0;text-align:center}
+
+/* forms */
+.fld{display:block;margin-bottom:14px}
+.fld span{display:block;font-size:14px;font-weight:500;color:var(--ink2);margin-bottom:6px}
+.fld input,.fld select{width:100%;height:52px;font:500 17px var(--f);color:var(--ink);background:var(--card);border:1.5px solid transparent;border-radius:14px;padding:0 14px;appearance:none}
+.fld input:focus,.fld select:focus{outline:none;border-color:var(--green)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.tile{position:relative;cursor:pointer}
+.tile input{position:absolute;opacity:0}
+.tile div{background:var(--card);border-radius:16px;padding:14px;font-weight:500;font-size:15px;line-height:1.25;min-height:64px}
+.tile input:checked+div{background:var(--green);color:var(--on-green)}
+.tile input:focus-visible+div{outline:2.5px solid var(--z-high);outline-offset:2px}
+.err{color:var(--very);font-size:14px;font-weight:500;margin:-4px 0 12px}
+.drop{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:14px;cursor:pointer;margin-bottom:10px}
+.drop .ic{width:54px;height:54px;border-radius:16px;background:var(--sunk);display:grid;place-items:center;flex:none}
+.drop img{width:54px;height:54px;border-radius:16px;object-fit:cover}
+.note{font-size:14px;color:var(--ink2);border-left:3px solid var(--z-high);padding:2px 0 2px 10px;margin:0 0 16px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 24px;padding:0 20px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:500;font-size:15px;padding:0 15px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--concrete)}
+.receipt{background:var(--card);border-radius:20px;padding:4px 14px;margin-bottom:10px}
+.li{padding:12px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.li .d{display:flex;gap:6px;align-items:center}
+.li .d input{flex:1;border:0;background:none;font:600 16px var(--f);color:var(--ink);padding:4px 0;min-width:0}
+.li .d input:focus{outline:none;box-shadow:0 2px 0 var(--green)}
+.li .n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.li .n label{font-size:12px;color:var(--ink2);font-weight:500}
+.li .n input{width:100%;height:38px;border:0;border-radius:10px;background:var(--sunk);font:500 15px var(--f);color:var(--ink);padding:0 10px;margin-top:3px}
+.li .n input:focus{outline:2px solid var(--green)}
+.x{width:32px;height:32px;border-radius:50%;border:0;background:var(--sunk);color:var(--ink2);cursor:pointer;display:grid;place-items:center;flex:none}
+
+/* checking */
+.check-list{list-style:none;padding:0;margin:26px 0 0}
+.check-list li{display:flex;gap:12px;align-items:center;padding:11px 0;color:var(--on-green2);font-size:17px;transition:color .3s}
+.check-list li i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--on-green2);flex:none;display:grid;place-items:center;transition:all .3s}
+.check-list li.done{color:var(--on-green)}
+.check-list li.done i{background:var(--z-fair);border-color:var(--z-fair);color:#163D2E}
+
+/* verdict */
+.vcard{background:var(--card);border-radius:28px;padding:18px 18px 16px;margin-bottom:24px}
+.vcard .gauge{width:220px;margin:6px auto 0}
+.vword{font-weight:800;font-size:54px;line-height:1;letter-spacing:-.05em;text-align:center;margin:4px 0 8px}
+.vhead{text-align:center;font-size:16px;max-width:28ch;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.stats div{font-size:13px;color:var(--ink2);padding-left:10px;border-left:1px solid var(--line)}
+.stats div:first-child{padding-left:0;border-left:0}
+.stats b{display:block;font-weight:700;font-size:22px;letter-spacing:-.03em;color:var(--ink)}
+.lcard{background:var(--card);border-radius:20px;padding:16px;margin-bottom:8px}
+.lhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.lhead strong{font-weight:600;letter-spacing:-.01em}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--sunk);margin:30px 0 8px}
+.bar .band{position:absolute;top:0;bottom:0;background:var(--z-fair);border-radius:4px}
+.bar .med{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink2)}
+.bar .you{position:absolute;top:-28px;transform:translateX(-50%);font-weight:700;font-size:13px;color:#fff;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.bar .you::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;margin-left:-1px;background:inherit}
+.bar .you.fair{background:#1F7A4A} .bar .you.high{background:#B26B0E} .bar .you.very{background:#C8432F}
+.blegend{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+.reasons{margin:12px 0 0;padding-left:18px;font-size:15px}
+.reasons li{margin-bottom:4px}
+.conf{font-size:13px;color:var(--ink2);margin-top:8px}
+.script{background:var(--green);color:var(--on-green);border-radius:20px;padding:18px;margin-bottom:24px}
+.script p{margin:0 0 14px;white-space:pre-wrap;font-size:15px;line-height:1.55}
+.small-btn{height:40px;border-radius:999px;border:0;background:var(--on-green);color:#163D2E;font-weight:600;font-size:15px;padding:0 18px;cursor:pointer}
+.save{text-align:right;font-weight:700;font-size:19px;letter-spacing:-.02em;color:var(--fair)}
+.save small{display:block;font-weight:500;font-size:12px;color:var(--ink2)}
+
+/* tabs */
+.tabs{position:absolute;left:16px;right:16px;bottom:18px;z-index:5;height:62px;border-radius:999px;background:var(--nav);display:flex;align-items:center;gap:4px;padding:6px}
+.tabs button{height:50px;min-width:50px;flex:1;border:0;border-radius:999px;background:transparent;color:var(--nav-ink);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-weight:600;font-size:15px}
+.tabs button span{display:none}
+.tabs button[aria-current="page"]{flex:2.2;background:var(--nav-on);color:var(--nav-on-ink)}
+.tabs button[aria-current="page"] span{display:inline}
+@media (max-width:500px){.tabs{bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+
+/* shops */
+.content.mapmode{overflow:hidden;display:flex;flex-direction:column;padding-bottom:0}
+.shops-head{flex:none;padding:4px 20px 12px}
+.shops-head .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.shops-head .chips{margin-bottom:0}
+.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink2);font-weight:600;font-size:14px;padding:7px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--concrete)}
+.mapwrap{flex:1;position:relative;min-height:0;touch-action:none;background:var(--land)}
+.mapwrap svg{width:100%;height:100%;display:block;cursor:grab}
+.pin{cursor:pointer}
+.zoom{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:8px}
+.zoom button{width:42px;height:42px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.sheet{position:absolute;left:14px;right:14px;bottom:94px;background:var(--card);border-radius:22px;padding:14px;display:flex;gap:12px;align-items:center}
+.friends{font-size:13px;color:var(--ink2);margin-top:3px}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--z-fair);color:#163D2E;font-weight:700;font-size:11px;margin-right:-5px;border:2px solid var(--card);vertical-align:-5px}
+.badge-fair{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;color:var(--fair);border:1.5px solid currentColor;border-radius:999px;padding:0 7px;vertical-align:1px}
+.brk{margin:0 0 14px}
+.brk .lab{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}
+.brk .trk{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.brk .trk div{height:100%;border-radius:4px}
+.q{margin-bottom:18px}
+.q p{margin:0 0 8px;font-weight:600;letter-spacing:-.01em}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border-radius:999px;padding:4px}
+.opts button{height:42px;border:0;border-radius:999px;background:transparent;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+.opts button[aria-pressed="true"]{background:var(--green);color:var(--on-green)}
+</style>
+</head>
+<body>
+<div class="phone splashing" id="phone">
+  <div class="island" aria-hidden="true"></div>
+  <div class="status" aria-hidden="true"><span>9:41</span><span>5G</span></div>
+  <div class="app" id="app">
+    <div id="nav"></div>
+    <main class="content" id="content"></main>
+    <nav id="tabs"></nav>
+  </div>
+  <div class="homebar" aria-hidden="true"></div>
+</div>
+<script>
+
+/* =========================================================================
+   DATA: placeholder sample prices. Replace these with real invoice data.
+   - jobs[].parts: [p25, median, p75] parts cost for a midsize car, in $
+   - jobs[].n: number of verified local invoices behind that job
+   - laborRate: local hourly labor rate distribution, in $
+   - carTypes: multipliers used until per-car-type data exists
+   ========================================================================= */
+const DATA = {
+  isSample: true,
+  region: { name: "Greater Boston", zipPrefixes: ["018","019","020","021","022","023","024"] },
+  laborRate: { p25: 135, median: 160, p75: 185, n: 48 },
+  carTypes: {
+    compact: { label: "Compact car", parts: 0.85, labor: 1 },
+    midsize: { label: "Midsize or SUV", parts: 1, labor: 1 },
+    truck:   { label: "Truck or large SUV", parts: 1.25, labor: 1.05 },
+    luxury:  { label: "Luxury or European", parts: 1.6, labor: 1.15 }
+  },
+  jobs: {
+    brake_front:  { name: "Front brake pads and rotors", keywords: ["front brake","brake pad","rotor","pads"], bookHours: 1.5, parts: [140,190,250], n: 32 },
+    brake_rear:   { name: "Rear brake pads and rotors", keywords: ["rear brake"], bookHours: 1.4, parts: [120,165,220], n: 18 },
+    brake_fluid:  { name: "Brake fluid flush", keywords: ["brake fluid","fluid flush","bleed"], bookHours: 0.8, parts: [15,25,40], n: 20 },
+    alternator:   { name: "Alternator replacement", keywords: ["alternator"], bookHours: 1.8, parts: [230,310,400], n: 11 },
+    battery:      { name: "Battery replacement", keywords: ["battery"], bookHours: 0.4, parts: [150,195,245], n: 40 },
+    starter:      { name: "Starter replacement", keywords: ["starter"], bookHours: 1.5, parts: [180,250,330], n: 8 },
+    timing_belt:  { name: "Timing belt", keywords: ["timing belt","timing kit"], bookHours: 4.5, parts: [200,290,380], n: 7 },
+    water_pump:   { name: "Water pump", keywords: ["water pump"], bookHours: 2.5, parts: [90,140,200], n: 9 },
+    spark_plugs:  { name: "Spark plugs", keywords: ["spark plug","plugs","tune"], bookHours: 1.0, parts: [40,70,110], n: 22 },
+    struts_front: { name: "Front struts", keywords: ["strut","shock"], bookHours: 2.5, parts: [260,360,480], n: 6 },
+    ac_recharge:  { name: "A/C recharge", keywords: ["a/c","ac recharge","air conditioning","freon","refrigerant"], bookHours: 1.0, parts: [40,70,100], n: 14 },
+    cv_axle:      { name: "CV axle", keywords: ["cv axle","axle","half shaft"], bookHours: 1.5, parts: [90,140,200], n: 4 },
+    diagnostic:   { name: "Diagnostic fee", keywords: ["diagnos","inspection","check engine","scan"], bookHours: 1.0, parts: [0,0,0], n: 30 }
+  },
+  feeKeywords: ["shop suppl","supplies","hazmat","environmental","disposal","shop fee","misc"],
+  shopFees: { maxPctOfLabor: 0.10, cap: 50 },
+  rules: { highIqr: 1.0, strongN: 15, someN: 5, thinWiden: 1.15, hoursFlag: 1.25 },
+  /* Shops: pf/work/explain scores come from verified customers (sample values).
+     priceIndex = this shop's prices vs the local typical (0.9 = 10% below). */
+  shops: [
+    { id:"union",      name:"Union Square Auto",        area:"Somerville",    lng:-71.095, lat:42.379, priceIndex:0.88, work:0.95, explain:0.92, verified:64, fair:true,  jobs:"all", friends:[["Maya",9.4],["Jordan",8.9]] },
+    { id:"massave",    name:"Mass Ave Motors",          area:"Cambridge",     lng:-71.108, lat:42.368, priceIndex:0.94, work:0.90, explain:0.85, verified:41, fair:true,  jobs:"all", friends:[["Priya",8.7]] },
+    { id:"fells",      name:"Fells Garage",             area:"Medford",       lng:-71.106, lat:42.419, priceIndex:0.84, work:0.88, explain:0.70, verified:23, fair:false, jobs:["brake_front","brake_rear","brake_fluid","battery","alternator","starter","diagnostic","spark_plugs"], friends:[] },
+    { id:"brighton",   name:"Brighton Import Repair",   area:"Brighton",      lng:-71.150, lat:42.349, priceIndex:0.91, work:0.93, explain:0.90, verified:37, fair:true,  jobs:"all", friends:[["Leo",9.1]] },
+    { id:"southie",    name:"Southie Service Center",   area:"South Boston",  lng:-71.045, lat:42.335, priceIndex:1.02, work:0.80, explain:0.75, verified:29, fair:false, jobs:"all", friends:[] },
+    { id:"davis",      name:"Davis Square Garage",      area:"Somerville",    lng:-71.122, lat:42.396, priceIndex:0.97, work:0.90, explain:0.95, verified:52, fair:true,  jobs:"all", friends:[["Maya",8.8],["Leo",8.2]] },
+    { id:"inman",      name:"Inman Auto Care",          area:"Cambridge",     lng:-71.099, lat:42.373, priceIndex:1.08, work:0.85, explain:0.80, verified:18, fair:false, jobs:"all", friends:[["Jordan",7.1]] },
+    { id:"charlestown",name:"Charlestown Brake & Tire", area:"Charlestown",   lng:-71.062, lat:42.376, priceIndex:0.90, work:0.92, explain:0.88, verified:33, fair:true,  jobs:["brake_front","brake_rear","brake_fluid","struts_front","cv_axle","battery","diagnostic"], friends:[] },
+    { id:"backbay",    name:"Back Bay Auto Works",      area:"Back Bay",      lng:-71.082, lat:42.347, priceIndex:1.30, work:0.82, explain:0.90, verified:26, fair:false, jobs:"all", friends:[["Priya",6.1]] },
+    { id:"allston",    name:"Allston Car Clinic",       area:"Allston",       lng:-71.130, lat:42.355, priceIndex:1.12, work:0.70, explain:0.60, verified:15, fair:false, jobs:"all", friends:[] },
+    { id:"brookline",  name:"Brookline Village Motors", area:"Brookline",     lng:-71.118, lat:42.333, priceIndex:1.05, work:0.95, explain:0.92, verified:44, fair:false, jobs:"all", friends:[["Leo",8.4]] },
+    { id:"jp",         name:"JP Auto Repair",           area:"Jamaica Plain", lng:-71.112, lat:42.312, priceIndex:0.92, work:0.86, explain:0.82, verified:31, fair:true,  jobs:"all", friends:[] },
+    { id:"eastie",     name:"Eastie Auto",              area:"East Boston",   lng:-71.024, lat:42.370, priceIndex:0.95, work:0.80, explain:0.70, verified:20, fair:false, jobs:"all", friends:[] },
+    { id:"dorchester", name:"Dorchester Motor Service", area:"Dorchester",    lng:-71.058, lat:42.305, priceIndex:1.00, work:0.84, explain:0.86, verified:27, fair:false, jobs:"all", friends:[["Jordan",7.8]] },
+    { id:"porter",     name:"Porter Square Auto",       area:"Cambridge",     lng:-71.118, lat:42.388, priceIndex:0.99, work:0.78, explain:0.72, verified:19, fair:false, jobs:"all", friends:[] },
+    { id:"kendall",    name:"Kendall Quick Lube",       area:"Cambridge",     lng:-71.087, lat:42.364, priceIndex:1.18, work:0.75, explain:0.65, verified:12, fair:false, jobs:["battery","spark_plugs","ac_recharge","diagnostic","brake_fluid"], friends:[] }
+  ],
+  you: { lng:-71.098, lat:42.381 }
+};
+
+/* ============================ SHOP SCORES ============================= */
+// Price fairness is automatic: it comes from comparing a shop's verified invoices to local prices.
+const priceFair = sh => Math.max(0, Math.min(1, 1 - (sh.priceIndex - 0.85) * 1.6));
+const shopScore = sh => 10 * (0.5 * priceFair(sh) + 0.3 * sh.work + 0.2 * sh.explain);
+const scoreColor = v => v >= 9 ? "#163D2E" : v >= 8 ? "#2C7A50" : v >= 6.5 ? "#C4861C" : "#C8432F";
+function dist(sh){
+  const R2 = 3959, toR = d => d * Math.PI / 180, a = DATA.you;
+  const dLat = toR(sh.lat - a.lat), dLng = toR(sh.lng - a.lng);
+  const h = Math.sin(dLat/2)**2 + Math.cos(toR(a.lat)) * Math.cos(toR(sh.lat)) * Math.sin(dLng/2)**2;
+  return 2 * R2 * Math.asin(Math.sqrt(h));
+}
+const proj = (lng, lat) => [(lng + 71.20) * 1818, (42.45 - lat) * 2447];
+
+const SAMPLES = [
+  { title: "Brake job", car: { year: "2016", make: "Honda", model: "Civic", type: "compact" },
+    lines: [ { desc: "Front brake pads and rotors", parts: 260, hours: 2.0, labor: 330 },
+             { desc: "Brake fluid flush", parts: 45, hours: 0.8, labor: 140 },
+             { desc: "Shop supplies", parts: 65, hours: 0, labor: 0 } ] },
+  { title: "Alternator", car: { year: "2018", make: "Toyota", model: "Camry", type: "midsize" },
+    lines: [ { desc: "Alternator replacement", parts: 330, hours: 1.8, labor: 290 },
+             { desc: "Charging system diagnostic", parts: 0, hours: 1.0, labor: 140 },
+             { desc: "Shop supplies", parts: 25, hours: 0, labor: 0 } ] },
+  { title: "Timing belt", car: { year: "2012", make: "Subaru", model: "Outback", type: "midsize" },
+    lines: [ { desc: "Timing belt kit", parts: 620, hours: 6.0, labor: 1140 },
+             { desc: "Water pump", parts: 180, hours: 1.0, labor: 190 },
+             { desc: "Environmental and shop fees", parts: 90, hours: 0, labor: 0 } ] }
+];
+
+/* ============================ SCORING LOGIC ============================ */
+const R = DATA.rules;
+const money = v => "$" + Math.round(v).toLocaleString("en-US");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const num = v => { const n = parseFloat(String(v).replace(/[^0-9.]/g, "")); return isNaN(n) ? 0 : n; };
+
+function isLocal(zip){ return DATA.region.zipPrefixes.some(p => zip.startsWith(p)); }
+
+// Step 2: match a quote line to a standard job (keyword rule for now; an AI model later)
+function matchJob(desc){
+  const d = desc.toLowerCase();
+  if (DATA.feeKeywords.some(k => d.includes(k))) return "shop_fees";
+  let best = null, bestScore = 0;
+  for (const [key, job] of Object.entries(DATA.jobs)) {
+    const s = job.keywords.reduce((a, k) => a + (d.includes(k) ? k.length : 0), 0);
+    if (s > bestScore) { bestScore = s; best = key; }
+  }
+  return best;
+}
+
+// Step 3: local price range for a job on this car
+function rangeFor(key, carType, local){
+  const j = DATA.jobs[key], ct = DATA.carTypes[carType], lr = DATA.laborRate;
+  const parts = j.parts.map(v => v * ct.parts);
+  const labor = [lr.p25, lr.median, lr.p75].map(r => r * j.bookHours * ct.labor);
+  let total = parts.map((v, i) => v + labor[i]);
+  const conf = !local ? "limited" : j.n >= R.strongN ? "strong" : j.n >= R.someN ? "some" : "limited";
+  if (conf === "limited") total = [total[0] / R.thinWiden, total[1], total[2] * R.thinWiden];
+  return { parts, labor, total, conf, n: j.n, bookHours: j.bookHours * ct.labor };
+}
+
+// Step 4: score a price against a range
+function scoreValue(v, r){
+  const iqr = r[2] - r[0];
+  if (v <= r[2]) return "fair";
+  if (v <= r[2] + R.highIqr * iqr) return "high";
+  return "very";
+}
+const RANK = { fair: 0, high: 1, very: 2 };
+const WORD = { fair: "Fair", high: "High", very: "Very high", unknown: "Not scored" };
+
+function checkQuote(lines, car, zip){
+  const local = isLocal(zip);
+  const lr = DATA.laborRate;
+  const scored = [];
+  let laborSum = 0;
+  for (const l of lines) {
+    const parts = num(l.parts), labor = num(l.labor), hours = num(l.hours), total = parts + labor;
+    const key = matchJob(l.desc);
+    if (key === "shop_fees") { scored.push({ ...l, kind: "fees", total }); continue; }
+    if (!key) { scored.push({ ...l, kind: "unmatched", total, verdict: "unknown" }); continue; }
+    laborSum += labor;
+    const r = rangeFor(key, car.type, local);
+    const verdict = scoreValue(total, r.total);
+    const reasons = [];
+    if (r.parts[2] > 0 && parts > r.parts[2]) reasons.push(`Parts at ${money(parts)} are above what nearby shops charged (${money(r.parts[0])} to ${money(r.parts[2])}).`);
+    if (hours > 0 && hours > r.bookHours * R.hoursFlag) reasons.push(`Quoted ${hours} labor hours. The labor guide lists about ${r.bookHours.toFixed(1)}.`);
+    const rate = hours > 0 ? labor / hours : 0;
+    if (rate > lr.p75) reasons.push(`Labor rate of ${money(rate)}/hr is above the local range (${money(lr.p25)} to ${money(lr.p75)}/hr).`);
+    if (verdict === "fair" && !reasons.length) reasons.push("In line with what people nearby paid for this job.");
+    scored.push({ ...l, kind: "job", key, jobName: DATA.jobs[key].name, total, range: r.total, conf: r.conf, n: r.n, verdict, reasons });
+  }
+  const allowed = Math.min(DATA.shopFees.cap, laborSum * DATA.shopFees.maxPctOfLabor);
+  scored.filter(s => s.kind === "fees").forEach(s => {
+    s.range = [0, allowed * 0.6, allowed];
+    s.verdict = s.total <= allowed ? "fair" : s.total <= allowed * 1.5 ? "high" : "very";
+    s.jobName = "Shop fees";
+    s.reasons = [s.verdict === "fair" ? "Within the usual shop-fee range." : `Shop fees are usually up to 10% of labor, capped near ${money(DATA.shopFees.cap)}. That would be about ${money(allowed)} here.`];
+    s.conf = "rule";
+  });
+  const sc = scored.filter(s => s.kind !== "unmatched");
+  const sum = i => sc.reduce((a, s) => a + s.range[i], 0);
+  const quoteTotal = lines.reduce((a, l) => a + num(l.parts) + num(l.labor), 0);
+  const scoredTotal = sc.reduce((a, s) => a + s.total, 0);
+  const totals = [sum(0), sum(1), sum(2)];
+  let verdict = sc.length ? scoreValue(scoredTotal, totals) : "unknown";
+  if (verdict === "fair" && sc.some(s => s.verdict === "very")) verdict = "high";
+  const overpay = Math.max(0, scoredTotal - totals[1]);
+
+  // Step 6: cheaper shops
+  const keys = sc.filter(s => s.kind === "job").map(s => s.key);
+  const shops = DATA.shops
+    .filter(sh => sh.jobs === "all" || keys.every(k => sh.jobs.includes(k)))
+    .map(sh => {
+      const est = sc.reduce((a, s) => a + (s.kind === "job" ? s.range[1] * sh.priceIndex : s.range[1]), 0);
+      return { ...sh, est, save: scoredTotal - est };
+    })
+    .filter(sh => sh.save >= 25).sort((a, b) => a.est - b.est).slice(0, 3);
+
+  return { id: Date.now(), date: new Date().toISOString(), car: { ...car }, zip, local, lines: scored,
+           quoteTotal, scoredTotal, totals, verdict, overpay, shops };
+}
+
+// Step 5: plain-language verdict and script (template now; an AI model later)
+function headline(r){
+  if (r.verdict === "fair") return "This quote looks fair. It’s in line with what people nearby paid.";
+  if (r.verdict === "unknown") return "We couldn’t match these lines to standard jobs yet.";
+  return `About ${money(r.overpay)} more than the typical price nearby.`;
+}
+function script(r){
+  const flagged = r.lines.filter(l => l.verdict === "high" || l.verdict === "very");
+  const items = flagged.map(l => `${l.jobName.toLowerCase()} (${money(l.total)}; most paid ${money(l.range[0])} to ${money(l.range[2])})`).join(", ");
+  return `Hi, thanks for the quote. Before I approve it, I compared it with what shops nearby charged for the same work on a ${carName(r.car)}.\n\nThese lines came in higher than usual: ${items}.\n\nCould you bring the total closer to ${money(r.totals[2])}, or walk me through what makes this job different?`;
+}
+function carName(c){ return [c.year, c.make, c.model].filter(Boolean).join(" ") || DATA.carTypes[c.type].label.toLowerCase(); }
+
+/* ============================== STORAGE =============================== */
+function load(k){ try { return JSON.parse(localStorage.getItem(k)) || []; } catch(e){ return []; } }
+function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+/* =============================== STATE ================================ */
+const S = { screen: "home", car: { year: "", make: "", model: "", type: "midsize" }, zip: "", lines: [], photo: null,
+  result: null, errors: {}, history: load("ww_history"), invoices: load("ww_invoices"), been: load("ww_been"), saved: load("ww_saved"),
+  shopView: "map", filters: [], sel: null, shopId: null, shopBack: "shops", invShop: "", invBack: "verdict", rate: {},
+  vb: { x: 0, y: 0, w: 400, h: 391 }, lastRating: null };
+const $c = document.getElementById("content"), $n = document.getElementById("nav"), $t = document.getElementById("tabs");
+
+const ICON = {
+  back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  check: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l4-4"/></svg>',
+  pin: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+  hist: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21z"/><path d="M10 8h4M10 12h4"/></svg>',
+  cam: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>',
+  plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  tick: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  mark: '<svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 14a10 10 0 0 1 20 0" stroke="#163D2E" stroke-width="3.2"/><path d="M12 14l-4.5-4.5" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></svg>'
+};
+
+/* ============================== GAUGE ================================= */
+// One gauge drawing used by the opening animation, the home card, the checking screen and the verdict.
+const ARCS = { fair: "M30 122 A100 100 0 0 1 128.43 22.01", high: "M131.57 22.01 A100 100 0 0 1 199.67 50.27", very: "M201.81 52.41 A100 100 0 0 1 230 122" };
+function gaugeSVG({ needleClass = "needle", rot = 45, onGreen = true, active = "fair", litClass = "", dim = 0.3 } = {}){
+  const nc = onGreen ? "var(--on-green)" : "var(--ink)", hubIn = onGreen ? "var(--green)" : "var(--card)";
+  const arc = k => `<path ${k === active && litClass ? `class="${litClass}"` : ""} d="${ARCS[k]}" stroke="var(--z-${k})" stroke-width="26" fill="none" opacity="${k === active || !active ? 1 : dim}"/>`;
+  return `<svg class="gauge" viewBox="0 0 260 140" aria-hidden="true">${arc("fair")}${arc("high")}${arc("very")}
+    <g class="${needleClass}" ${rot !== null ? `style="transform:rotate(${rot}deg)"` : ""}><line x1="130" y1="122" x2="48" y2="122" stroke="${nc}" stroke-width="7" stroke-linecap="round"/></g>
+    <circle cx="130" cy="122" r="14" fill="${nc}"/><circle cx="130" cy="122" r="5.5" fill="${hubIn}"/></svg>`;
+}
+
+/* ============================== CHROME ================================ */
+function go(screen){ S.screen = screen; S.errors = {}; $c.className = "content"; document.getElementById("phone").classList.toggle("greenbar", screen === "checking"); render(); $c.scrollTop = 0; }
+function header(title, back){
+  $n.className = "top";
+  $n.innerHTML = `<button class="iconbtn" onclick="go('${back}')" aria-label="Back">${ICON.back}</button><span class="ttl">${title}</span><span></span>`;
+}
+function noHeader(){ $n.className = ""; $n.innerHTML = ""; }
+function tabs(active){
+  if (!active) { $t.className = ""; $t.innerHTML = ""; return; }
+  $c.classList.add("has-tabs");
+  $t.className = "tabs";
+  const b = (k, ic, l) => `<button onclick="go('${k}')" ${active === k ? 'aria-current="page"' : ""} aria-label="${l}">${ic}<span>${l}</span></button>`;
+  $t.innerHTML = b("home", ICON.check, "Check") + b("shops", ICON.pin, "Shops") + b("history", ICON.hist, "History");
+}
+const steps3 = n => `<div class="steps3">${["Car", "Quote", "Verdict"].map((l, i) => `<div class="${i < n ? "on" : ""}">${l}</div>`).join("")}</div>`;
+const vtag = v => `<span class="vt ${v}">${WORD[v]}</span>`;
+const badge = (v, lg) => `<span class="badge ${lg ? "lg" : ""}" style="background:${scoreColor(v)}">${v.toFixed(1)}</span>`;
+function clearErr(k){ delete S.errors[k]; const el = document.getElementById("err-" + k); if (el) el.innerHTML = ""; }
+function showErr(k, m){ S.errors[k] = m; const el = document.getElementById("err-" + k); if (el) el.innerHTML = `<p class="err">${m}</p>`; }
+
+/* =============================== HOME ================================= */
+function renderHome(){
+  noHeader(); tabs("home");
+  const top = [...DATA.shops].sort((a, b) => shopScore(b) - shopScore(a)).slice(0, 6);
+  const recent = S.history.slice(0, 3);
+  const pending = S.invoices.filter(i => i.status === "pending").length;
+  $c.innerHTML = `<div class="pad">
+    <div class="home-top"><span class="wordmark">${ICON.mark}wrenchwise</span>${DATA.isSample ? `<span class="tag">Sample prices</span>` : ""}</div>
+    <section class="hero" id="hero">
+      <div class="hero-row"><h1>Check a repair quote before you say yes.</h1>${gaugeSVG()}</div>
+      <p>We compare every line with what people near you actually paid for the same job.</p>
+      <button class="btn btn-light" onclick="startCheck()">${ICON.cam}Check a quote</button>
+    </section>
+    <div class="sec"><h3>Top shops near you</h3><button class="link" onclick="go('shops')">See map</button></div>
+    <div class="hscroll">${top.map(sh => `<button class="mini" onclick="openShop('${sh.id}','home')">${badge(shopScore(sh))}<strong>${sh.name}</strong><span class="muted">${sh.area}, ${dist(sh).toFixed(1)} mi</span></button>`).join("")}</div>
+    ${pending ? `<div class="row" style="cursor:default"><span class="grow"><strong>${pending} invoice${pending > 1 ? "s" : ""} in review</strong><div class="muted">Your next check is free once one is verified.</div></span></div>` : ""}
+    ${recent.length ? `<div class="sec" style="margin-top:20px"><h3>Recent checks</h3></div>${recent.map(historyRow).join("")}` : ""}
+    <div style="text-align:center;margin-top:18px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="replaySplash()">Replay opening animation</button></div>
+  </div>`;
+}
+function historyRow(h){
+  return `<button class="row" onclick="openResult(${h.id})"><span class="grow"><strong>${esc(carName(h.car))}</strong><div class="muted">${money(h.quoteTotal)} quote, ${new Date(h.date).toLocaleDateString()}</div></span>${vtag(h.verdict)}</button>`;
+}
+function startCheck(){ S.lines = []; S.photo = null; S.result = null; go("car"); }
+
+/* ================================ CAR ================================= */
+function renderCar(){
+  header("New check", "home"); tabs(null);
+  const c = S.car;
+  $c.innerHTML = `<div class="pad">${steps3(1)}
+    <h2>Which car is it?</h2><p class="sub">Repair prices depend on the car and the area.</p>
+    <div style="display:grid;grid-template-columns:96px 1fr;gap:8px">
+      <label class="fld"><span>Year</span><input inputmode="numeric" maxlength="4" value="${esc(c.year)}" oninput="S.car.year=this.value"></label>
+      <label class="fld"><span>Make</span><input value="${esc(c.make)}" placeholder="Honda" oninput="S.car.make=this.value"></label>
+    </div>
+    <label class="fld"><span>Model</span><input value="${esc(c.model)}" placeholder="Civic" oninput="S.car.model=this.value"></label>
+    <div class="fld"><span>Type</span></div>
+    <div class="grid2" role="radiogroup" aria-label="Car type">${Object.entries(DATA.carTypes).map(([k, t]) =>
+      `<label class="tile"><input type="radio" name="ct" ${c.type === k ? "checked" : ""} onchange="S.car.type='${k}'"><div>${t.label}</div></label>`).join("")}</div>
+    <label class="fld"><span>ZIP code of the shop</span><input inputmode="numeric" maxlength="5" value="${esc(S.zip)}" placeholder="02143" oninput="S.zip=this.value;clearErr('zip')"></label>
+    <div id="err-zip"></div>
+    <button class="btn btn-primary" onclick="carNext()">Continue</button>
+  </div>`;
+}
+function carNext(){ if (!/^\d{5}$/.test(S.zip)) return showErr("zip", "Enter the 5-digit ZIP code."); go("quote"); }
+
+/* =============================== QUOTE ================================ */
+function renderQuote(){
+  header("New check", "car"); tabs(null);
+  $c.innerHTML = `<div class="pad">${steps3(2)}
+    <h2>Add the quote</h2><p class="sub">Take a photo, then confirm each line.</p>
+    <label class="drop"><input type="file" accept="image/*" capture="environment" hidden onchange="addPhoto(this)">
+      ${S.photo ? `<img src="${S.photo}" alt="Your quote">` : `<span class="ic">${ICON.cam}</span>`}
+      <span><strong>${S.photo ? "Retake the photo" : "Photograph the quote"}</strong><div class="muted">Or pick one from your photos</div></span></label>
+    ${S.photo ? `<p class="note">Reading photos isn’t connected in this prototype. Type the lines or start from a sample.</p>` : ""}
+    <div class="fld" style="margin:16px 0 8px"><span>Try a sample quote</span></div>
+    <div class="chips">${SAMPLES.map((s, i) => `<button class="chip" onclick="useSample(${i})">${s.title}, ${s.car.year} ${s.car.make}</button>`).join("")}</div>
+    <div class="sec"><h3>Line items</h3><button class="link" onclick="addLine()">Add a line</button></div>
+    <div id="lines">${linesHTML()}</div>
+    <div id="err-lines"></div>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="runCheck()">Check this quote</button>
+  </div>`;
+}
+const linesHTML = () => S.lines.length ? `<div class="receipt">${S.lines.map(lineEditor).join("")}</div>` : `<p class="muted" style="margin:0 0 12px">No lines yet. Add one, or pick a sample above.</p>`;
+function lineEditor(l, i){
+  return `<div class="li"><div class="d"><input aria-label="What the line is for" placeholder="Front brake pads and rotors" value="${esc(l.desc)}" oninput="upd(${i},'desc',this.value)">
+    <button class="x" aria-label="Remove line" onclick="rmLine(${i})">${ICON.x}</button></div>
+    <div class="n"><label>Parts $<input inputmode="decimal" value="${l.parts || ""}" oninput="upd(${i},'parts',this.value)"></label>
+    <label>Labor hours<input inputmode="decimal" value="${l.hours || ""}" oninput="upd(${i},'hours',this.value)"></label>
+    <label>Labor $<input inputmode="decimal" value="${l.labor || ""}" oninput="upd(${i},'labor',this.value)"></label></div></div>`;
+}
+function upd(i, f, v){ S.lines[i][f] = v; clearErr("lines"); }
+function redrawLines(){ document.getElementById("lines").innerHTML = linesHTML(); }
+function addLine(){ S.lines.push({ desc: "", parts: "", hours: "", labor: "" }); redrawLines(); }
+function rmLine(i){ S.lines.splice(i, 1); redrawLines(); }
+function useSample(i){ const s = SAMPLES[i]; S.car = { ...s.car }; S.lines = s.lines.map(l => ({ ...l })); if (!/^\d{5}$/.test(S.zip)) S.zip = "02143"; renderQuote(); }
+function addPhoto(inp){
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { S.photo = r.result; if (!S.lines.length) S.lines.push({ desc: "", parts: "", hours: "", labor: "" }); renderQuote(); }; r.readAsDataURL(f);
+}
+function runCheck(){
+  const valid = S.lines.filter(l => l.desc.trim() && (num(l.parts) + num(l.labor)) > 0);
+  if (!valid.length) return showErr("lines", "Add at least one line with a description and a price.");
+  S.lines = valid; go("checking");
+}
+
+/* ============================== CHECKING ============================== */
+function renderChecking(){
+  noHeader(); tabs(null); $c.className = "content green";
+  const steps = ["Reading each line", "Matching standard repair jobs", `Pulling prices near ${S.zip}`, "Scoring each line"];
+  $c.innerHTML = `<div class="pad" style="padding-top:60px">
+    <div style="width:200px;margin:0 auto 30px">${gaugeSVG({ needleClass: "wobble", rot: null, active: null })}</div>
+    <h2 style="text-align:center">Checking your quote</h2>
+    <ul class="check-list">${steps.map((s, i) => `<li id="st${i}"><i>${ICON.tick}</i>${s}</li>`).join("")}</ul></div>`;
+  const fast = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  steps.forEach((_, i) => setTimeout(() => document.getElementById("st" + i)?.classList.add("done"), fast ? 0 : 400 * (i + 1)));
+  setTimeout(() => {
+    S.result = checkQuote(S.lines, S.car, S.zip);
+    S.history.unshift(S.result); S.history = S.history.slice(0, 20); save("ww_history", S.history);
+    go("verdict");
+  }, fast ? 100 : 1900);
+}
+
+/* =============================== VERDICT ============================== */
+function needleT(r){
+  const [p25, , p75] = r.totals, vh = p75 + R.highIqr * (p75 - p25), lo = p25 * 0.85, hi = vh + (vh - p75) * 1.2, v = r.scoredTotal;
+  const t = v <= p75 ? 0.5 * (v - lo) / (p75 - lo) : v <= vh ? 0.5 + 0.25 * (v - p75) / (vh - p75) : 0.75 + 0.25 * (v - vh) / (hi - vh);
+  return Math.max(0.03, Math.min(0.97, t));
+}
+function rangeBar(l){
+  const [a, m, b] = l.range, lo = Math.min(a, l.total) * 0.85, hi = Math.max(b + (b - a), l.total) * 1.08, pos = v => +((v - lo) / (hi - lo) * 100).toFixed(1);
+  return `<div class="bar"><div class="band" style="left:${pos(a)}%;width:${pos(b) - pos(a)}%"></div><div class="med" style="left:${pos(m)}%"></div>
+    <div class="you ${l.verdict}" style="left:${pos(l.total)}%">${money(l.total)}</div></div>
+    <div class="blegend"><span>Nearby paid ${money(a)} to ${money(b)}</span><span>Typical ${money(m)}</span></div>`;
+}
+const CONF = { strong: "Strong local data", some: "Some local data", limited: "Little local data, so compared with labor-guide prices", rule: "Standard shop-fee rule" };
+function renderVerdict(){
+  const r = S.result; header("Verdict", "home"); tabs(null);
+  const scored = r.verdict !== "unknown", t = scored ? needleT(r) : 0;
+  $c.innerHTML = `<div class="pad">${steps3(3)}
+    <section class="vcard">
+      <div class="muted" style="text-align:center">${esc(carName(r.car))}, ${esc(r.zip)}</div>
+      ${scored ? gaugeSVG({ needleClass: "vneedle", rot: 0, onGreen: false, active: r.verdict }) : ""}
+      <div class="vword ${r.verdict}">${WORD[r.verdict]}</div>
+      <p class="vhead">${headline(r)}</p>
+      ${!r.local ? `<p class="muted" style="text-align:center">This ZIP is outside the ${DATA.region.name} pilot, so lines are compared with labor-guide prices.</p>` : ""}
+      <div class="stats"><div><b>${money(r.quoteTotal)}</b>Your quote</div><div><b>${money(r.totals[1])}</b>Typical nearby</div><div><b>${money(r.totals[2])}</b>Fair up to</div></div>
+    </section>
+    <div class="sec"><h3>Line by line</h3></div>
+    ${r.lines.map(l => `<div class="lcard"><div class="lhead"><div><strong>${esc(l.desc)}</strong>
+      ${l.kind === "job" && l.jobName.toLowerCase() !== l.desc.toLowerCase() ? `<div class="muted">Matched to ${l.jobName.toLowerCase()}</div>` : ""}</div>${vtag(l.verdict)}</div>
+      ${l.kind === "unmatched" ? `<p class="muted" style="margin:10px 0 0">This line doesn’t match a standard job, so it isn’t scored. Ask the shop what it covers.</p>` :
+        `${rangeBar(l)}<ul class="reasons">${l.reasons.map(x => `<li>${x}</li>`).join("")}</ul><div class="conf">${CONF[l.conf]}${l.n && l.conf !== "rule" ? `, ${l.n} invoices` : ""}</div>`}</div>`).join("")}
+    ${r.shops.length ? `<div class="sec" style="margin-top:24px"><h3>Shops nearby that charged less</h3></div>${r.shops.map(s => `<button class="row" onclick="openShop('${s.id}','verdict')">${badge(shopScore(s))}
+      <span class="grow"><strong>${s.name}</strong><div class="muted">${s.area}, ${dist(s).toFixed(1)} mi, about ${money(s.est)}</div></span><span class="save">${money(s.save)}<small>less</small></span></button>`).join("")}
+      <p class="muted" style="margin:6px 0 0">Shops can’t pay to change a verdict.</p>` : ""}
+    ${r.verdict === "high" || r.verdict === "very" ? `<div class="sec" style="margin-top:24px"><h3>What to say to the shop</h3></div><div class="script"><p id="script">${esc(script(r))}</p><button class="small-btn" onclick="copyScript(this)">Copy</button></div>` : `<div style="height:24px"></div>`}
+    <button class="btn btn-primary" onclick="openInvoice('','verdict')">Log the repair</button>
+    <button class="btn btn-ghost" onclick="startCheck()">Check another quote</button>
+  </div>`;
+  if (scored) requestAnimationFrame(() => requestAnimationFrame(() => { const n = $c.querySelector(".vneedle"); if (n) n.style.transform = `rotate(${t * 180}deg)`; }));
+}
+function copyScript(btn){
+  const text = document.getElementById("script").innerText;
+  const done = () => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1600); };
+  const sel = () => { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents(document.getElementById("script")); s.removeAllRanges(); s.addRange(rg); };
+  try { navigator.clipboard.writeText(text).then(done, sel); } catch(e){ sel(); }
+}
+function openResult(id){ S.result = S.history.find(h => h.id === id); if (S.result) go("verdict"); }
+
+/* ============================ LOG A REPAIR ============================ */
+const V = { yes: 1, mostly: 0.6, no: 0.2 };
+const QS = [["match", "Did the final price match the quote?"], ["work", "Was the work done right?"], ["explain", "Did they explain things clearly?"]];
+function openInvoice(shopId, back){ S.invShop = shopId || ""; S.invBack = back || "verdict"; S.rate = {}; go("invoice"); }
+function renderInvoice(){
+  header("Log the repair", S.invBack); tabs(null);
+  const shops = [...DATA.shops].sort((a, b) => a.name.localeCompare(b.name));
+  $c.innerHTML = `<div class="pad">
+    <h2>How did it go?</h2><p class="sub">Your invoice helps the next person nearby, and once it’s verified your next check is free.</p>
+    <label class="fld"><span>Shop</span><select onchange="S.invShop=this.value;clearErr('inv');document.getElementById('other').hidden=this.value!=='other'">
+      <option value="">Choose a shop</option>${shops.map(sh => `<option value="${sh.id}" ${S.invShop === sh.id ? "selected" : ""}>${esc(sh.name)}</option>`).join("")}
+      <option value="other">Another shop</option></select></label>
+    <label class="fld" id="other" hidden><span>Shop name</span><input id="inv-other" oninput="clearErr('inv')"></label>
+    <label class="fld"><span>Total you paid ($)</span><input id="inv-amt" inputmode="decimal" oninput="clearErr('inv')"></label>
+    <label class="drop" style="margin-bottom:22px"><input type="file" accept="image/*" hidden onchange="this.closest('label').querySelector('strong').textContent='Invoice photo added'"><span class="ic">${ICON.cam}</span><span><strong>Add the invoice photo</strong><div class="muted">We use it to verify the price</div></span></label>
+    ${QS.map(([k, q]) => `<div class="q"><p>${q}</p><div class="opts">${["yes", "mostly", "no"].map(o =>
+      `<button aria-pressed="${S.rate[k] === o}" onclick="setRate('${k}','${o}',this)">${o[0].toUpperCase() + o.slice(1)}</button>`).join("")}</div></div>`).join("")}
+    <div id="err-inv"></div>
+    <button class="btn btn-primary" onclick="submitInvoice()">Send for review</button>
+  </div>`;
+}
+function setRate(k, o, btn){ S.rate[k] = o; clearErr("inv"); btn.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === btn)); }
+function submitInvoice(){
+  const shop = DATA.shops.find(sh => sh.id === S.invShop);
+  const name = shop ? shop.name : (document.getElementById("inv-other")?.value || "").trim();
+  const amt = num(document.getElementById("inv-amt").value);
+  if (!name) return showErr("inv", "Choose the shop you went to.");
+  if (amt <= 0) return showErr("inv", "Enter the total you paid.");
+  if (QS.some(([k]) => !S.rate[k])) return showErr("inv", "Answer all three questions.");
+  let price = V[S.rate.match];
+  const r = S.result;
+  if (r && r.totals && r.verdict !== "unknown") { const [p25, , p75] = r.totals; price = ((amt <= p75 ? 1 : amt <= p75 + (p75 - p25) ? 0.6 : 0.3) + price) / 2; }
+  const score = Math.round(100 * (0.5 * price + 0.3 * V[S.rate.work] + 0.2 * V[S.rate.explain])) / 10;
+  S.invoices.unshift({ id: Date.now(), shop: name, amount: amt, car: r ? r.car : S.car, status: "pending", date: new Date().toISOString() });
+  S.been = S.been.filter(b => !(shop && b.shopId === shop.id));
+  S.been.unshift({ shopId: shop ? shop.id : null, name, score, date: new Date().toISOString() });
+  save("ww_invoices", S.invoices); save("ww_been", S.been);
+  S.lastRating = { name, score }; go("invoiceDone");
+}
+function renderInvoiceDone(){
+  noHeader(); tabs(null);
+  const lr = S.lastRating || { name: "the shop", score: 0 };
+  $c.innerHTML = `<div class="pad" style="padding-top:70px;text-align:center">
+    <div style="margin-bottom:22px">${badge(lr.score, true)}</div>
+    <h2>You gave ${esc(lr.name)} a ${lr.score.toFixed(1)}</h2>
+    <p class="sub" style="margin:8px auto 26px">After we verify the invoice, your rating counts toward the shop’s score and your next check is free.</p>
+    <button class="btn btn-primary" onclick="go('shops')">See shops near you</button>
+    <button class="btn btn-ghost" onclick="go('home')">Done</button></div>`;
+}
+
+/* =============================== HISTORY ============================== */
+function renderHistory(){
+  noHeader(); tabs("history");
+  $c.innerHTML = `<div class="pad"><h2 style="margin:14px 0 16px">History</h2>
+    ${S.history.length ? S.history.map(historyRow).join("") : `<div class="empty">Quotes you check show up here.<div style="margin-top:12px"><button class="link" onclick="startCheck()">Check a quote</button></div></div>`}
+    ${S.invoices.length ? `<div class="sec" style="margin-top:22px"><h3>Repairs you logged</h3></div>${S.invoices.map(i => `<div class="row" style="cursor:default"><span class="grow"><strong>${esc(i.shop)}</strong><div class="muted">${money(i.amount)}, ${esc(carName(i.car))}</div></span><span class="vt unknown">${i.status === "pending" ? "In review" : "Verified"}</span></div>`).join("")}` : ""}
+  </div>`;
+}
+
+/* ================================ SHOPS =============================== */
+const FILTERS = [["friends", "Friends’ picks"], ["fair", "Fair price"], ["top", "Rated 8+"], ["saved", "Saved"], ["been", "Been"]];
+const myRating = id => S.been.find(b => b.shopId === id);
+function visibleShops(){
+  return DATA.shops.filter(sh => S.filters.every(f => f === "friends" ? sh.friends.length : f === "saved" ? S.saved.includes(sh.id) :
+    f === "been" ? myRating(sh.id) : f === "fair" ? sh.fair : f === "top" ? shopScore(sh) >= 8 : true));
+}
+function toggleFilter(f){ S.filters = S.filters.includes(f) ? S.filters.filter(x => x !== f) : [...S.filters, f]; S.sel = null; renderShops(); }
+function setView(v){ S.shopView = v; S.sel = null; renderShops(); }
+const avatars = fr => fr.map(([n]) => `<span class="av">${n[0]}</span>`).join("");
+const friendLine = fr => fr.length ? `<div class="friends">${avatars(fr)}<span style="margin-left:10px">${fr.length === 1 ? `${fr[0][0]} gave it ${fr[0][1]}` : `${fr[0][0]} and ${fr.length - 1} more friend${fr.length > 2 ? "s" : ""} went here`}</span></div>` : "";
+function renderShops(){
+  noHeader(); tabs("shops");
+  if (S.shopView === "map") $c.classList.add("mapmode");
+  const list = visibleShops();
+  const head = `<div class="shops-head"><div class="t"><h2 style="margin:0">Shops</h2><div class="seg"><button aria-pressed="${S.shopView === "map"}" onclick="setView('map')">Map</button><button aria-pressed="${S.shopView === "list"}" onclick="setView('list')">List</button></div></div>
+    <div class="chips">${FILTERS.map(([k, l]) => `<button class="chip" aria-pressed="${S.filters.includes(k)}" onclick="toggleFilter('${k}')">${l}</button>`).join("")}</div></div>`;
+  if (S.shopView === "list") {
+    const sorted = [...list].sort((a, b) => shopScore(b) - shopScore(a));
+    $c.innerHTML = head + `<div class="pad" style="padding-top:2px">${sorted.length ? sorted.map(sh => {
+      const mine = myRating(sh.id);
+      return `<button class="row" onclick="openShop('${sh.id}','shops')">${badge(shopScore(sh))}<span class="grow"><strong>${sh.name}</strong>${sh.fair ? `<span class="badge-fair">Fair price</span>` : ""}
+        <div class="muted">${sh.area}, ${dist(sh).toFixed(1)} mi, ${sh.verified} verified</div>${mine ? `<div class="friends">You gave it ${mine.score.toFixed(1)}</div>` : friendLine(sh.friends)}</span></button>`;
+    }).join("") : `<div class="empty">No shops match these filters. Turn one off to see more.</div>`}
+    <p class="muted" style="text-align:center;margin-top:14px">Scores come only from verified customers. Shops can’t pay to change them.</p></div>`;
+    return;
+  }
+  $c.innerHTML = head + `<div class="mapwrap"><svg id="map" viewBox="${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of repair shops near you">${mapInner(list)}</svg>
+    <div class="zoom"><button aria-label="Zoom in" onclick="zoomMap(0.7)">${ICON.plus}</button><button aria-label="Zoom out" onclick="zoomMap(1.4)">${ICON.minus}</button></div><div id="sheet"></div></div>`;
+  bindMap(); renderSheet();
+}
+function mapInner(list){
+  const k = S.vb.w / 400;
+  const lab = (t, x, y) => `<text x="${x}" y="${y}" text-anchor="middle" fill="var(--maplabel)" font-size="${10.5 * k}" font-family="Schibsted Grotesk, sans-serif" font-weight="500">${t}</text>`;
+  const [yx, yy] = proj(DATA.you.lng, DATA.you.lat);
+  const pins = [...list].sort((a, b) => b.lat - a.lat).map(sh => {
+    const [x, y] = proj(sh.lng, sh.lat), sc = shopScore(sh), on = S.sel === sh.id;
+    return `<g class="pin" data-id="${sh.id}" transform="translate(${x} ${y}) scale(${k * (on ? 1.12 : 0.9)})">
+      <path d="M-5 -8 L0 0 L5 -8 Z" fill="${scoreColor(sc)}"/>
+      <rect x="-20" y="-32" width="40" height="25" rx="12.5" fill="${scoreColor(sc)}" stroke="${on ? "var(--ink)" : "var(--card)"}" stroke-width="2.5"/>
+      <text y="-15" text-anchor="middle" fill="#fff" font-size="13.5" font-family="Schibsted Grotesk, sans-serif" font-weight="700">${sc.toFixed(1)}</text></g>`;
+  }).join("");
+  const road = (d, w) => `<path d="${d}" stroke="var(--road-edge)" stroke-width="${(w + 2.5) * k}"/><path d="${d}" stroke="var(--road)" stroke-width="${w * k}"/>`;
+  return `<rect x="-400" y="-400" width="1200" height="1200" fill="var(--land)"/>
+    <path d="M273 208 L276 227 L300 248 L345 276 L330 300 L291 318 L282 343 L300 391 L700 700 L700 -200 L400 -200 L400 140 L340 150 L309 183 Z" fill="var(--water)"/>
+    <path d="M300 180 L330 170 L380 185 L388 240 L350 246 L320 226 L300 202 Z" fill="var(--land)"/>
+    <path d="M-50 222 L72 220 L145 203 L163 240 L200 232 L234 200 L255 198 L276 210" fill="none" stroke="var(--water)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M163 240 L200 232 L234 200 L255 198" fill="none" stroke="var(--water)" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M120 40 L145 73 L218 122 L273 159 L312 184" fill="none" stroke="var(--water)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">${road("M205 -50 L218 60 L250 190 L262 240 L265 450", 4.5)}${road("M-50 252 L150 246 L262 240", 4.5)}${road("M40 140 L160 190 L200 232 L232 310 L240 420", 3)}${road("M100 60 L182 150 L251 180 L300 200", 3)}</g>
+    ${lab("Medford", 150, 58)}${lab("Somerville", 210, 140)}${lab("Cambridge", 112, 186)}${lab("Charlestown", 238, 160)}${lab("East Boston", 352, 215)}
+    ${lab("Brighton", 66, 266)}${lab("Back Bay", 236, 274)}${lab("Brookline", 116, 308)}${lab("South Boston", 304, 266)}${lab("Jamaica Plain", 168, 364)}${lab("Dorchester", 230, 380)}
+    <circle cx="${yx}" cy="${yy}" r="${10 * k}" fill="#3B82C4" opacity=".18"/><circle cx="${yx}" cy="${yy}" r="${5.5 * k}" fill="#3B82C4" stroke="#fff" stroke-width="${2 * k}"/>
+    ${pins}`;
+}
+function renderSheet(){
+  const el = document.getElementById("sheet"); if (!el) return;
+  const sh = DATA.shops.find(x => x.id === S.sel);
+  if (!sh) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="sheet">${badge(shopScore(sh))}<div style="flex:1;min-width:0"><strong style="font-weight:600">${sh.name}</strong>
+    <div class="muted">${sh.area}, ${dist(sh).toFixed(1)} mi, ${sh.verified} verified</div>${friendLine(sh.friends)}</div>
+    <button class="small-btn" style="background:var(--ink);color:var(--concrete)" onclick="openShop('${sh.id}','shops')">Open</button></div>`;
+}
+function bindMap(){
+  const svg = document.getElementById("map"); if (!svg) return;
+  let start = null, moved = false;
+  const ppu = () => { const r = svg.getBoundingClientRect(); return Math.max(r.width / S.vb.w, r.height / S.vb.h); };
+  svg.addEventListener("pointerdown", e => { start = { x: e.clientX, y: e.clientY, vx: S.vb.x, vy: S.vb.y }; moved = false; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener("pointermove", e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) moved = true;
+    if (!moved) return;
+    const s = ppu();
+    S.vb.x = Math.max(-150, Math.min(550 - S.vb.w, start.vx - dx / s));
+    S.vb.y = Math.max(-150, Math.min(541 - S.vb.h, start.vy - dy / s));
+    svg.setAttribute("viewBox", `${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`);
+  });
+  svg.addEventListener("pointerup", e => {
+    if (start && !moved) {
+      const pin = document.elementFromPoint(e.clientX, e.clientY)?.closest(".pin");
+      S.sel = pin ? pin.dataset.id : null; svg.innerHTML = mapInner(visibleShops()); renderSheet();
+    }
+    start = null;
+  });
+}
+function zoomMap(f){
+  const w = Math.max(110, Math.min(400, S.vb.w * f)), h = w * 391 / 400, cx = S.vb.x + S.vb.w / 2, cy = S.vb.y + S.vb.h / 2;
+  S.vb = { x: cx - w / 2, y: cy - h / 2, w, h };
+  const svg = document.getElementById("map"); svg.setAttribute("viewBox", `${S.vb.x} ${S.vb.y} ${w} ${h}`); svg.innerHTML = mapInner(visibleShops());
+}
+function openShop(id, back){ S.shopId = id; S.shopBack = back || "shops"; go("shop"); }
+function toggleSave(id){ S.saved = S.saved.includes(id) ? S.saved.filter(x => x !== id) : [...S.saved, id]; save("ww_saved", S.saved); renderShop(); }
+function renderShop(){
+  const sh = DATA.shops.find(x => x.id === S.shopId); if (!sh) return go("shops");
+  header("", S.shopBack); tabs(null);
+  const sc = shopScore(sh), mine = myRating(sh.id), pct = Math.round((sh.priceIndex - 1) * 100), saved = S.saved.includes(sh.id);
+  const bar = (l, v) => `<div class="brk"><div class="lab"><span>${l}</span><strong>${Math.round(v * 100)}%</strong></div><div class="trk"><div style="width:${v * 100}%;background:${scoreColor(v * 10)}"></div></div></div>`;
+  const jobs = sh.jobs === "all" ? "All common repairs" : sh.jobs.map(k => DATA.jobs[k].name).join(", ");
+  $c.innerHTML = `<div class="pad">
+    <div style="display:flex;gap:16px;align-items:center;margin:2px 0 22px">${badge(sc, true)}
+      <div><h2 style="margin:0">${sh.name}</h2><div class="muted">${sh.area}, ${dist(sh).toFixed(1)} mi away${sh.fair ? `<span class="badge-fair">Fair price</span>` : ""}</div></div></div>
+    <div class="lcard" style="padding:18px"><p style="margin:0 0 16px;font-weight:600">From ${sh.verified} verified customers</p>
+      ${bar("Price fairness, from invoices", priceFair(sh))}${bar("Work done right", sh.work)}${bar("Explained clearly", sh.explain)}
+      <p class="muted" style="margin:4px 0 0">Prices here run ${Math.abs(pct)}% ${pct <= 0 ? "below" : "above"} what people nearby typically paid.</p></div>
+    ${mine ? `<div class="row" style="cursor:default">${badge(mine.score)}<span class="grow"><strong>Your rating</strong><div class="muted">${new Date(mine.date).toLocaleDateString()}</div></span></div>` : ""}
+    ${sh.friends.length ? `<div class="sec" style="margin-top:22px"><h3>Friends who went here</h3></div>${sh.friends.map(([n, v]) => `<div class="row" style="cursor:default"><span class="av" style="width:36px;height:36px;font-size:15px;margin:0;border:0">${n[0]}</span><span class="grow"><strong>${n}</strong></span>${badge(v)}</div>`).join("")}` : ""}
+    <div class="sec" style="margin-top:22px"><h3>Repairs they do</h3></div><p class="muted" style="margin:-4px 0 24px">${jobs}</p>
+    <button class="btn btn-primary" onclick="openInvoice('${sh.id}','shop')">Log a repair here</button>
+    <button class="btn btn-ghost" onclick="toggleSave('${sh.id}')">${saved ? "Saved" : "Save shop"}</button>
+  </div>`;
+}
+
+function render(){
+  ({ home: renderHome, car: renderCar, quote: renderQuote, checking: renderChecking, verdict: renderVerdict, invoice: renderInvoice,
+     invoiceDone: renderInvoiceDone, history: renderHistory, shops: renderShops, shop: renderShop })[S.screen]();
+}
+render();
+
+/* ========================== OPENING ANIMATION ========================= */
+// The needle sweeps and settles in the green zone. Then the whole green screen
+// shrinks into the home card and the gauge lands exactly on the card's gauge.
+const phone = document.getElementById("phone");
+let splashTimers = [];
+function clearSplashTimers(){ splashTimers.forEach(clearTimeout); splashTimers = []; }
+function buildSplash(){
+  const sp = document.createElement("div");
+  sp.className = "splash"; sp.id = "splash"; sp.setAttribute("aria-hidden", "true"); sp.onclick = endSplash;
+  sp.innerHTML = gaugeSVG({ needleClass: "sneedle", rot: null, litClass: "slit" }) + `<span class="wordmark wm">wrenchwise</span>`;
+  phone.appendChild(sp); phone.classList.add("splashing");
+  return sp;
+}
+function endSplash(){
+  clearSplashTimers(); phone.classList.remove("splashing");
+  const sp = document.getElementById("splash"); if (!sp) return;
+  sp.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).onfinish = () => sp.remove();
+}
+function morphSplash(){
+  const sp = document.getElementById("splash"), hero = document.getElementById("hero");
+  if (!sp || !hero) return endSplash();
+  const sg = sp.querySelector(".gauge"), hg = hero.querySelector(".gauge"), wm = sp.querySelector(".wm");
+  const P = sp.getBoundingClientRect(), H = hero.getBoundingClientRect(), A = sg.getBoundingClientRect(), B = hg.getBoundingClientRect();
+  const s = B.width / A.width, tx = (B.left + B.width / 2) - (A.left + A.width / 2), ty = (B.top + B.height / 2) - (A.top + A.height / 2);
+  const inset = `inset(${H.top - P.top}px ${P.right - H.right}px ${P.bottom - H.bottom}px ${H.left - P.left}px round 28px)`;
+  const opts = { duration: 780, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" };
+  phone.classList.remove("splashing");
+  wm.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
+  sp.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: inset }], opts);
+  sg.animate([{ transform: "translate(0px,0px) scale(1)" }, { transform: `translate(${tx}px,${ty}px) scale(${s})` }], opts).onfinish = () => {
+    sp.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" }).onfinish = () => sp.remove();
+  };
+}
+function playSplash(){
+  clearSplashTimers(); document.getElementById("splash")?.remove();
+  if (S.screen !== "home") go("home");
+  $c.scrollTop = 0; buildSplash();
+  splashTimers.push(setTimeout(morphSplash, 1450));
+}
+function replaySplash(){ playSplash(); }
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) phone.classList.remove("splashing"); else playSplash();
+</script>
+</body>
+</html>
