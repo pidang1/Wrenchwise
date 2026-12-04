@@ -131,7 +131,10 @@ that no shop can pay to influence. Full business context is in SPEC.md.
   return the right shops; no console errors; still deploys on Vercel.
 
 ## Next step
-Build step 1 (architecture switch) is written; waiting for user review and for the user to
-create the Upstash database in the Vercel dashboard (see SETUP.md). Vercel CLI playbook
-(https://vercel.com/get-started.md) not run yet; ask before running it.
-Then step 2: data layer.
+Build step 1 (architecture switch) is DONE and verified live (Upstash connected, health check
+and write/read tested; the test record is deleted). Vercel CLI playbook not run; ask before running.
+A friend's QA report (17 cases) was fixed in index.html on 2026-12-04 (see TRACE Entry 6).
+Step 2 (data layer) is blocked on REPAIRPAL_PULL.md: the team fills in RepairPal estimates for
+13 jobs on a 2018 Camry and a 2016 Civic at one Boston ZIP (02139 by default; record the ZIP used)
+plus the local labor rate. Do not invent numbers. Then build the invoice table, live percentiles
+from verified records only, and cited seed data labeled "Sample prices".

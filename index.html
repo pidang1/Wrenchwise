@@ -211,6 +211,7 @@ h3{font-weight:600;font-size:18px;letter-spacing:-.015em;margin:0}
 .mapwrap svg{width:100%;height:100%;display:block;cursor:grab}
 .pin{cursor:pointer}
 .zoom{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:8px}
+.mapnone{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);background:var(--card);color:var(--ink2);padding:16px 18px;border-radius:16px;text-align:center;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .zoom button{width:42px;height:42px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .sheet{position:absolute;left:14px;right:14px;bottom:94px;background:var(--card);border-radius:22px;padding:14px;display:flex;gap:12px;align-items:center}
 .friends{font-size:13px;color:var(--ink2);margin-top:3px}
@@ -258,8 +259,8 @@ const DATA = {
     luxury:  { label: "Luxury or European", parts: 1.6, labor: 1.15 }
   },
   jobs: {
-    brake_front:  { name: "Front brake pads and rotors", keywords: ["front brake","brake pad","rotor","pads"], bookHours: 1.5, parts: [140,190,250], n: 32 },
-    brake_rear:   { name: "Rear brake pads and rotors", keywords: ["rear brake"], bookHours: 1.4, parts: [120,165,220], n: 18 },
+    brake_front:  { name: "Front brake pads and rotors", keywords: ["front brake","brake pad","rotor","pads","brake job"], bookHours: 1.5, parts: [140,190,250], n: 32 },
+    brake_rear:   { name: "Rear brake pads and rotors", keywords: ["rear brake","rear pad","rear rotor","rear disc"], bookHours: 1.4, parts: [120,165,220], n: 18 },
     brake_fluid:  { name: "Brake fluid flush", keywords: ["brake fluid","fluid flush","bleed"], bookHours: 0.8, parts: [15,25,40], n: 20 },
     alternator:   { name: "Alternator replacement", keywords: ["alternator"], bookHours: 1.8, parts: [230,310,400], n: 11 },
     battery:      { name: "Battery replacement", keywords: ["battery"], bookHours: 0.4, parts: [150,195,245], n: 40 },
@@ -270,11 +271,13 @@ const DATA = {
     struts_front: { name: "Front struts", keywords: ["strut","shock"], bookHours: 2.5, parts: [260,360,480], n: 6 },
     ac_recharge:  { name: "A/C recharge", keywords: ["a/c","ac recharge","air conditioning","freon","refrigerant"], bookHours: 1.0, parts: [40,70,100], n: 14 },
     cv_axle:      { name: "CV axle", keywords: ["cv axle","axle","half shaft"], bookHours: 1.5, parts: [90,140,200], n: 4 },
-    diagnostic:   { name: "Diagnostic fee", keywords: ["diagnos","inspection","check engine","scan"], bookHours: 1.0, parts: [0,0,0], n: 30 }
+    diagnostic:   { name: "Diagnostic fee", keywords: ["diagnostic","diagnostics","diagnosis","diagnose","inspection","check engine","scan"], bookHours: 1.0, parts: [0,0,0], n: 30 }
   },
-  feeKeywords: ["shop suppl","supplies","hazmat","environmental","disposal","shop fee","misc"],
+  feeKeywords: ["shop supplies","shop supply","supplies","hazmat","environmental","disposal","shop fee","shop fees","misc","miscellaneous"],
+  /* Jobs that come in front and rear versions: a "rear" or "front" word in the line picks the side. */
+  sides: { rear: "brake_rear", front: "brake_front" },
   shopFees: { maxPctOfLabor: 0.10, cap: 50 },
-  rules: { highIqr: 1.0, strongN: 15, someN: 5, thinWiden: 1.15, hoursFlag: 1.25 },
+  rules: { highIqr: 1.0, strongN: 15, someN: 5, thinWiden: 1.15, hoursFlag: 1.25, lowFlag: 0.4, maxMoney: 100000, maxHours: 100 },
   /* Shops: pf/work/explain scores come from verified customers (sample values).
      priceIndex = this shop's prices vs the local typical (0.9 = 10% below). */
   shops: [
@@ -330,19 +333,25 @@ const SAMPLES = [
 const R = DATA.rules;
 const money = v => "$" + Math.round(v).toLocaleString("en-US");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-const num = v => { const n = parseFloat(String(v).replace(/[^0-9.]/g, "")); return isNaN(n) ? 0 : n; };
+// Keeps a leading minus so negative entries can be rejected instead of silently turned positive.
+const num = v => { const n = parseFloat(String(v ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(n) ? n : 0; };
 
 function isLocal(zip){ return DATA.region.zipPrefixes.some(p => zip.startsWith(p)); }
 
 // Step 2: match a quote line to a standard job (keyword rule for now; an AI model later)
+// A keyword counts only as a whole word or phrase ("tune" no longer matches inside "fortune"); a plural "s" is allowed.
+const hasWord = (d, k) => new RegExp("(^|[^a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + "(?:s|es)?(?![a-z0-9])").test(d);
 function matchJob(desc){
-  const d = desc.toLowerCase();
-  if (DATA.feeKeywords.some(k => d.includes(k))) return "shop_fees";
+  const d = String(desc || "").toLowerCase();
+  if (DATA.feeKeywords.some(k => hasWord(d, k))) return "shop_fees";
   let best = null, bestScore = 0;
   for (const [key, job] of Object.entries(DATA.jobs)) {
-    const s = job.keywords.reduce((a, k) => a + (d.includes(k) ? k.length : 0), 0);
+    const s = job.keywords.reduce((a, k) => a + (hasWord(d, k) ? k.length : 0), 0);
     if (s > bestScore) { bestScore = s; best = key; }
   }
+  // Front or rear: a side word in the line decides between the sibling jobs.
+  const sideJobs = Object.values(DATA.sides);
+  if (best && sideJobs.includes(best)) for (const [w, key] of Object.entries(DATA.sides)) if (hasWord(d, w)) return key;
   return best;
 }
 
@@ -385,8 +394,14 @@ function checkQuote(lines, car, zip){
     if (hours > 0 && hours > r.bookHours * R.hoursFlag) reasons.push(`Quoted ${hours} labor hours. The labor guide lists about ${r.bookHours.toFixed(1)}.`);
     const rate = hours > 0 ? labor / hours : 0;
     if (rate > lr.p75) reasons.push(`Labor rate of ${money(rate)}/hr is above the local range (${money(lr.p25)} to ${money(lr.p75)}/hr).`);
+    const low = total < r.total[0] * R.lowFlag;
+    if (low) reasons.unshift(`This price is far below what nearby shops charged (${money(r.total[0])} to ${money(r.total[2])}). Check it for a typo, or ask what the shop is leaving out.`);
     if (verdict === "fair" && !reasons.length) reasons.push("In line with what people nearby paid for this job.");
-    scored.push({ ...l, kind: "job", key, jobName: DATA.jobs[key].name, total, range: r.total, conf: r.conf, n: r.n, verdict, reasons });
+    scored.push({ ...l, kind: "job", key, jobName: DATA.jobs[key].name, total, range: r.total, conf: r.conf, n: r.n, verdict, reasons, low });
+  }
+  // Shop fees are only judged next to a repair; on their own there is nothing to compare them with.
+  if (!scored.some(s => s.kind === "job")) {
+    scored.forEach((s, i) => { if (s.kind === "fees") scored[i] = { ...s, kind: "unscored", verdict: "unknown", note: "Shop fees can only be judged next to a repair, so this line isn’t scored." }; });
   }
   const allowed = Math.min(DATA.shopFees.cap, laborSum * DATA.shopFees.maxPctOfLabor);
   scored.filter(s => s.kind === "fees").forEach(s => {
@@ -396,7 +411,7 @@ function checkQuote(lines, car, zip){
     s.reasons = [s.verdict === "fair" ? "Within the usual shop-fee range." : `Shop fees are usually up to 10% of labor, capped near ${money(DATA.shopFees.cap)}. That would be about ${money(allowed)} here.`];
     s.conf = "rule";
   });
-  const sc = scored.filter(s => s.kind !== "unmatched");
+  const sc = scored.filter(s => s.kind === "job" || s.kind === "fees");
   const sum = i => sc.reduce((a, s) => a + s.range[i], 0);
   const quoteTotal = lines.reduce((a, l) => a + num(l.parts) + num(l.labor), 0);
   const scoredTotal = sc.reduce((a, s) => a + s.total, 0);
@@ -407,7 +422,8 @@ function checkQuote(lines, car, zip){
 
   // Step 6: cheaper shops
   const keys = sc.filter(s => s.kind === "job").map(s => s.key);
-  const shops = DATA.shops
+  // No nearby-shop list when nothing was scored or the ZIP is outside the pilot area.
+  const shops = (!local || !sc.length) ? [] : DATA.shops
     .filter(sh => sh.jobs === "all" || keys.every(k => sh.jobs.includes(k)))
     .map(sh => {
       const est = sc.reduce((a, s) => a + (s.kind === "job" ? s.range[1] * sh.priceIndex : s.range[1]), 0);
@@ -430,15 +446,36 @@ function script(r){
   const items = flagged.map(l => `${l.jobName.toLowerCase()} (${money(l.total)}; most paid ${money(l.range[0])} to ${money(l.range[2])})`).join(", ");
   return `Hi, thanks for the quote. Before I approve it, I compared it with what shops nearby charged for the same work on a ${carName(r.car)}.\n\nThese lines came in higher than usual: ${items}.\n\nCould you bring the total closer to ${money(r.totals[2])}, or walk me through what makes this job different?`;
 }
-function carName(c){ return [c.year, c.make, c.model].filter(Boolean).join(" ") || DATA.carTypes[c.type].label.toLowerCase(); }
+function carName(c){
+  c = c || {};
+  const y = /^\d{4}$/.test(String(c.year || "")) ? c.year : "";
+  return [y, c.make, c.model].filter(Boolean).join(" ") || (DATA.carTypes[c.type] ? DATA.carTypes[c.type].label.toLowerCase() : "car");
+}
 
 /* ============================== STORAGE =============================== */
-function load(k){ try { return JSON.parse(localStorage.getItem(k)) || []; } catch(e){ return []; } }
+// load() never throws and always returns an array: bad or hand-edited data is dropped (and removed) so the app still opens.
+function load(k, ok){
+  try {
+    const v = JSON.parse(localStorage.getItem(k));
+    if (!Array.isArray(v)) { if (v !== null) localStorage.removeItem(k); return []; }
+    const clean = ok ? v.filter(x => { try { return ok(x); } catch(e){ return false; } }) : v;
+    if (clean.length !== v.length) save(k, clean);
+    return clean;
+  } catch(e){ try { localStorage.removeItem(k); } catch(_){} return []; }
+}
 function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+const okLine = l => isObj(l) && (l.kind === "unmatched" || l.kind === "unscored" || (Array.isArray(l.range) && l.range.length === 3 && Array.isArray(l.reasons) && Number.isFinite(l.total)));
+const okHistory = h => isObj(h) && isObj(h.car) && Number.isFinite(h.id) && Number.isFinite(h.quoteTotal) && Number.isFinite(h.scoredTotal) &&
+  Object.prototype.hasOwnProperty.call(WORD, h.verdict) && Array.isArray(h.totals) && h.totals.length === 3 && Array.isArray(h.shops) && Array.isArray(h.lines) && h.lines.every(okLine);
+const okInvoice = i => isObj(i) && typeof i.shop === "string" && Number.isFinite(i.amount) && typeof i.status === "string";
+const okBeen = b => isObj(b) && typeof b.name === "string" && Number.isFinite(b.score);
+const okSaved = x => typeof x === "string";
 
 /* =============================== STATE ================================ */
 const S = { screen: "home", car: { year: "", make: "", model: "", type: "midsize" }, zip: "", lines: [], photo: null,
-  result: null, errors: {}, history: load("ww_history"), invoices: load("ww_invoices"), been: load("ww_been"), saved: load("ww_saved"),
+  result: null, errors: {}, history: load("ww_history", okHistory), invoices: load("ww_invoices", okInvoice), been: load("ww_been", okBeen), saved: load("ww_saved", okSaved),
+  carSample: false, invResult: null,
   shopView: "map", filters: [], sel: null, shopId: null, shopBack: "shops", invShop: "", invBack: "verdict", rate: {},
   vb: { x: 0, y: 0, w: 400, h: 391 }, lastRating: null };
 const $c = document.getElementById("content"), $n = document.getElementById("nav"), $t = document.getElementById("tabs");
@@ -485,7 +522,7 @@ const steps3 = n => `<div class="steps3">${["Car", "Quote", "Verdict"].map((l, i
 const vtag = v => `<span class="vt ${v}">${WORD[v]}</span>`;
 const badge = (v, lg) => `<span class="badge ${lg ? "lg" : ""}" style="background:${scoreColor(v)}">${v.toFixed(1)}</span>`;
 function clearErr(k){ delete S.errors[k]; const el = document.getElementById("err-" + k); if (el) el.innerHTML = ""; }
-function showErr(k, m){ S.errors[k] = m; const el = document.getElementById("err-" + k); if (el) el.innerHTML = `<p class="err">${m}</p>`; }
+function showErr(k, m){ S.errors[k] = m; const el = document.getElementById("err-" + k); if (el) { el.innerHTML = `<p class="err">${m}</p>`; if (el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); } }
 
 /* =============================== HOME ================================= */
 function renderHome(){
@@ -519,19 +556,25 @@ function renderCar(){
   $c.innerHTML = `<div class="pad">${steps3(1)}
     <h2>Which car is it?</h2><p class="sub">Repair prices depend on the car and the area.</p>
     <div style="display:grid;grid-template-columns:96px 1fr;gap:8px">
-      <label class="fld"><span>Year</span><input inputmode="numeric" maxlength="4" value="${esc(c.year)}" oninput="S.car.year=this.value"></label>
-      <label class="fld"><span>Make</span><input value="${esc(c.make)}" placeholder="Honda" oninput="S.car.make=this.value"></label>
+      <label class="fld"><span>Year</span><input inputmode="numeric" maxlength="4" value="${esc(c.year)}" oninput="this.value=this.value.replace(/[^0-9]/g,'');S.car.year=this.value;S.carSample=false;clearErr('year')"></label>
+      <label class="fld"><span>Make</span><input value="${esc(c.make)}" placeholder="Honda" oninput="S.car.make=this.value;S.carSample=false"></label>
     </div>
-    <label class="fld"><span>Model</span><input value="${esc(c.model)}" placeholder="Civic" oninput="S.car.model=this.value"></label>
+    <div id="err-year"></div>
+    <label class="fld"><span>Model</span><input value="${esc(c.model)}" placeholder="Civic" oninput="S.car.model=this.value;S.carSample=false"></label>
     <div class="fld"><span>Type</span></div>
     <div class="grid2" role="radiogroup" aria-label="Car type">${Object.entries(DATA.carTypes).map(([k, t]) =>
-      `<label class="tile"><input type="radio" name="ct" ${c.type === k ? "checked" : ""} onchange="S.car.type='${k}'"><div>${t.label}</div></label>`).join("")}</div>
+      `<label class="tile"><input type="radio" name="ct" ${c.type === k ? "checked" : ""} onchange="S.car.type='${k}';S.carSample=false"><div>${t.label}</div></label>`).join("")}</div>
     <label class="fld"><span>ZIP code of the shop</span><input inputmode="numeric" maxlength="5" value="${esc(S.zip)}" placeholder="02143" oninput="S.zip=this.value;clearErr('zip')"></label>
     <div id="err-zip"></div>
     <button class="btn btn-primary" onclick="carNext()">Continue</button>
   </div>`;
 }
-function carNext(){ if (!/^\d{5}$/.test(S.zip)) return showErr("zip", "Enter the 5-digit ZIP code."); go("quote"); }
+function carNext(){
+  const y = String(S.car.year || "").trim(), maxY = new Date().getFullYear() + 1;
+  if (y && (!/^\d{4}$/.test(y) || +y < 1960 || +y > maxY)) return showErr("year", `Enter a 4-digit year between 1960 and ${maxY}, or leave it blank.`);
+  if (!/^\d{5}$/.test(S.zip)) return showErr("zip", "Enter the 5-digit ZIP code.");
+  S.carSample = false; go("quote");
+}
 
 /* =============================== QUOTE ================================ */
 function renderQuote(){
@@ -562,15 +605,30 @@ function upd(i, f, v){ S.lines[i][f] = v; clearErr("lines"); }
 function redrawLines(){ document.getElementById("lines").innerHTML = linesHTML(); }
 function addLine(){ S.lines.push({ desc: "", parts: "", hours: "", labor: "" }); redrawLines(); }
 function rmLine(i){ S.lines.splice(i, 1); redrawLines(); }
-function useSample(i){ const s = SAMPLES[i]; S.car = { ...s.car }; S.lines = s.lines.map(l => ({ ...l })); if (!/^\d{5}$/.test(S.zip)) S.zip = "02143"; renderQuote(); }
+function useSample(i){
+  const s = SAMPLES[i];
+  // Only fill in the car when the user hasn't entered one (or it came from an earlier sample); never overwrite their car.
+  const blank = !String(S.car.year || "").trim() && !String(S.car.make || "").trim() && !String(S.car.model || "").trim();
+  if (blank || S.carSample) { S.car = { ...s.car }; S.carSample = true; }
+  S.lines = s.lines.map(l => ({ ...l })); if (!/^\d{5}$/.test(S.zip)) S.zip = "02143"; renderQuote(); }
 function addPhoto(inp){
   const f = inp.files && inp.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = () => { S.photo = r.result; if (!S.lines.length) S.lines.push({ desc: "", parts: "", hours: "", labor: "" }); renderQuote(); }; r.readAsDataURL(f);
 }
 function runCheck(){
-  const valid = S.lines.filter(l => l.desc.trim() && (num(l.parts) + num(l.labor)) > 0);
-  if (!valid.length) return showErr("lines", "Add at least one line with a description and a price.");
-  S.lines = valid; go("checking");
+  if (S.screen === "checking") return; // a second tap while the first check is running does nothing
+  // Fully blank rows are ignored; every other row must be valid, so nothing is dropped silently.
+  const rows = S.lines.filter(l => String(l.desc || "").trim() || String(l.parts ?? "").trim() || String(l.hours ?? "").trim() || String(l.labor ?? "").trim());
+  if (!rows.length) return showErr("lines", "Add at least one line with a description and a price.");
+  for (const l of rows) {
+    const name = String(l.desc || "").trim(), label = name ? `“${esc(name)}”` : "A line with no description";
+    const parts = num(l.parts), hours = num(l.hours), labor = num(l.labor);
+    if (parts < 0 || hours < 0 || labor < 0) return showErr("lines", `${label}: prices and hours can’t be negative.`);
+    if (parts > R.maxMoney || labor > R.maxMoney || hours > R.maxHours) return showErr("lines", `${label}: that amount looks too large. Check it for a typo.`);
+    if (!name) return showErr("lines", parts + labor > 0 ? `Add a description for the ${money(parts + labor)} line.` : "A line has no description or price. Fill it in or remove it.");
+    if (parts + labor <= 0) return showErr("lines", `${label} has no price. Add the parts or labor cost, or remove the line.`);
+  }
+  S.lines = rows; go("checking");
 }
 
 /* ============================== CHECKING ============================== */
@@ -612,13 +670,14 @@ function renderVerdict(){
       ${scored ? gaugeSVG({ needleClass: "vneedle", rot: 0, onGreen: false, active: r.verdict }) : ""}
       <div class="vword ${r.verdict}">${WORD[r.verdict]}</div>
       <p class="vhead">${headline(r)}</p>
+      ${r.lines.some(l => l.low) ? `<p class="muted" style="text-align:center">One or more prices look unusually low. Double-check them for typos.</p>` : ""}
       ${!r.local ? `<p class="muted" style="text-align:center">This ZIP is outside the ${DATA.region.name} pilot, so lines are compared with labor-guide prices.</p>` : ""}
-      <div class="stats"><div><b>${money(r.quoteTotal)}</b>Your quote</div><div><b>${money(r.totals[1])}</b>Typical nearby</div><div><b>${money(r.totals[2])}</b>Fair up to</div></div>
+      <div class="stats"><div><b>${money(r.quoteTotal)}</b>Your quote</div><div><b>${scored ? money(r.totals[1]) : "—"}</b>Typical nearby</div><div><b>${scored ? money(r.totals[2]) : "—"}</b>Fair up to</div></div>
     </section>
     <div class="sec"><h3>Line by line</h3></div>
     ${r.lines.map(l => `<div class="lcard"><div class="lhead"><div><strong>${esc(l.desc)}</strong>
-      ${l.kind === "job" && l.jobName.toLowerCase() !== l.desc.toLowerCase() ? `<div class="muted">Matched to ${l.jobName.toLowerCase()}</div>` : ""}</div>${vtag(l.verdict)}</div>
-      ${l.kind === "unmatched" ? `<p class="muted" style="margin:10px 0 0">This line doesn’t match a standard job, so it isn’t scored. Ask the shop what it covers.</p>` :
+      ${l.kind === "job" && l.jobName.toLowerCase() !== l.desc.toLowerCase() ? `<div class="muted">Matched to ${l.jobName.toLowerCase()}</div>` : ""}</div><span style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end">${l.low ? `<span class="vt high">Unusually low</span>` : ""}${vtag(l.verdict)}</span></div>
+      ${l.kind === "unmatched" || l.kind === "unscored" ? `<p class="muted" style="margin:10px 0 0">${l.note || "This line doesn’t match a standard job, so it isn’t scored. Ask the shop what it covers."}</p>` :
         `${rangeBar(l)}<ul class="reasons">${l.reasons.map(x => `<li>${x}</li>`).join("")}</ul><div class="conf">${CONF[l.conf]}${l.n && l.conf !== "rule" ? `, ${l.n} invoices` : ""}</div>`}</div>`).join("")}
     ${r.shops.length ? `<div class="sec" style="margin-top:24px"><h3>Shops nearby that charged less</h3></div>${r.shops.map(s => `<button class="row" onclick="openShop('${s.id}','verdict')">${badge(shopScore(s))}
       <span class="grow"><strong>${s.name}</strong><div class="muted">${s.area}, ${dist(s).toFixed(1)} mi, about ${money(s.est)}</div></span><span class="save">${money(s.save)}<small>less</small></span></button>`).join("")}
@@ -640,7 +699,8 @@ function openResult(id){ S.result = S.history.find(h => h.id === id); if (S.resu
 /* ============================ LOG A REPAIR ============================ */
 const V = { yes: 1, mostly: 0.6, no: 0.2 };
 const QS = [["match", "Did the final price match the quote?"], ["work", "Was the work done right?"], ["explain", "Did they explain things clearly?"]];
-function openInvoice(shopId, back){ S.invShop = shopId || ""; S.invBack = back || "verdict"; S.rate = {}; go("invoice"); }
+// Only a repair logged from a verdict is tied to that check's car and quote; from a shop page it stands alone.
+function openInvoice(shopId, back){ S.invShop = shopId || ""; S.invBack = back || "verdict"; S.invResult = S.invBack === "verdict" ? S.result : null; S.rate = {}; go("invoice"); }
 function renderInvoice(){
   header("Log the repair", S.invBack); tabs(null);
   const shops = [...DATA.shops].sort((a, b) => a.name.localeCompare(b.name));
@@ -664,13 +724,14 @@ function submitInvoice(){
   const name = shop ? shop.name : (document.getElementById("inv-other")?.value || "").trim();
   const amt = num(document.getElementById("inv-amt").value);
   if (!name) return showErr("inv", "Choose the shop you went to.");
-  if (amt <= 0) return showErr("inv", "Enter the total you paid.");
+  if (!(amt > 0)) return showErr("inv", "Enter the amount you paid as a positive number.");
+  if (amt > R.maxMoney) return showErr("inv", "That amount looks too large. Check it for a typo.");
   if (QS.some(([k]) => !S.rate[k])) return showErr("inv", "Answer all three questions.");
   let price = V[S.rate.match];
-  const r = S.result;
+  const r = S.invResult;
   if (r && r.totals && r.verdict !== "unknown") { const [p25, , p75] = r.totals; price = ((amt <= p75 ? 1 : amt <= p75 + (p75 - p25) ? 0.6 : 0.3) + price) / 2; }
   const score = Math.round(100 * (0.5 * price + 0.3 * V[S.rate.work] + 0.2 * V[S.rate.explain])) / 10;
-  S.invoices.unshift({ id: Date.now(), shop: name, amount: amt, car: r ? r.car : S.car, status: "pending", date: new Date().toISOString() });
+  S.invoices.unshift({ id: Date.now(), shop: name, amount: amt, car: r ? r.car : null, status: "pending", date: new Date().toISOString() });
   S.been = S.been.filter(b => !(shop && b.shopId === shop.id));
   S.been.unshift({ shopId: shop ? shop.id : null, name, score, date: new Date().toISOString() });
   save("ww_invoices", S.invoices); save("ww_been", S.been);
@@ -692,7 +753,7 @@ function renderHistory(){
   noHeader(); tabs("history");
   $c.innerHTML = `<div class="pad"><h2 style="margin:14px 0 16px">History</h2>
     ${S.history.length ? S.history.map(historyRow).join("") : `<div class="empty">Quotes you check show up here.<div style="margin-top:12px"><button class="link" onclick="startCheck()">Check a quote</button></div></div>`}
-    ${S.invoices.length ? `<div class="sec" style="margin-top:22px"><h3>Repairs you logged</h3></div>${S.invoices.map(i => `<div class="row" style="cursor:default"><span class="grow"><strong>${esc(i.shop)}</strong><div class="muted">${money(i.amount)}, ${esc(carName(i.car))}</div></span><span class="vt unknown">${i.status === "pending" ? "In review" : "Verified"}</span></div>`).join("")}` : ""}
+    ${S.invoices.length ? `<div class="sec" style="margin-top:22px"><h3>Repairs you logged</h3></div>${S.invoices.map(i => `<div class="row" style="cursor:default"><span class="grow"><strong>${esc(i.shop)}</strong><div class="muted">${money(i.amount)}${i.car ? `, ${esc(carName(i.car))}` : ""}</div></span><span class="vt unknown">${i.status === "pending" ? "In review" : "Verified"}</span></div>`).join("")}` : ""}
   </div>`;
 }
 
@@ -724,7 +785,7 @@ function renderShops(){
     return;
   }
   $c.innerHTML = head + `<div class="mapwrap"><svg id="map" viewBox="${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of repair shops near you">${mapInner(list)}</svg>
-    <div class="zoom"><button aria-label="Zoom in" onclick="zoomMap(0.7)">${ICON.plus}</button><button aria-label="Zoom out" onclick="zoomMap(1.4)">${ICON.minus}</button></div><div id="sheet"></div></div>`;
+    <div class="zoom"><button aria-label="Zoom in" onclick="zoomMap(0.7)">${ICON.plus}</button><button aria-label="Zoom out" onclick="zoomMap(1.4)">${ICON.minus}</button></div><div id="sheet"></div>${list.length ? "" : `<div class="mapnone" role="status">No shops match these filters. Turn one off to see more.</div>`}</div>`;
   bindMap(); renderSheet();
 }
 function mapInner(list){
