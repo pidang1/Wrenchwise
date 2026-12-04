@@ -243,15 +243,18 @@ h3{font-weight:600;font-size:18px;letter-spacing:-.015em;margin:0}
 
 /* =========================================================================
    DATA: placeholder sample prices. Replace these with real invoice data.
-   - jobs[].parts: [p25, median, p75] parts cost for a midsize car, in $
-   - jobs[].n: number of verified local invoices behind that job
-   - laborRate: local hourly labor rate distribution, in $
+   - invoices: verified paid invoices (loaded from /api/data). Percentiles and n are computed from
+     these live; nothing here is a hand-typed count.
+   - baselines: RepairPal national ranges, used while a job has fewer than 5 verified local invoices.
+   - jobs[].parts: [p25, median, p75] hand-typed SAMPLE parts cost for a midsize car, in $. Used only
+     for jobs RepairPal has no estimate for. Unsourced.
+   - laborRate: hand-typed SAMPLE hourly labor rate, in $. Unsourced; replaced by invoices once 5+ exist.
    - carTypes: multipliers used until per-car-type data exists
    ========================================================================= */
 const DATA = {
   isSample: true,
   region: { name: "Greater Boston", zipPrefixes: ["018","019","020","021","022","023","024"] },
-  laborRate: { p25: 135, median: 160, p75: 185, n: 48 },
+  laborRate: { p25: 135, median: 160, p75: 185, sample: true },
   carTypes: {
     compact: { label: "Compact car", parts: 0.85, labor: 1 },
     midsize: { label: "Midsize or SUV", parts: 1, labor: 1 },
@@ -259,20 +262,49 @@ const DATA = {
     luxury:  { label: "Luxury or European", parts: 1.6, labor: 1.15 }
   },
   jobs: {
-    brake_front:  { name: "Front brake pads and rotors", keywords: ["front brake","brake pad","rotor","pads","brake job"], bookHours: 1.5, parts: [140,190,250], n: 32 },
-    brake_rear:   { name: "Rear brake pads and rotors", keywords: ["rear brake","rear pad","rear rotor","rear disc"], bookHours: 1.4, parts: [120,165,220], n: 18 },
-    brake_fluid:  { name: "Brake fluid flush", keywords: ["brake fluid","fluid flush","bleed"], bookHours: 0.8, parts: [15,25,40], n: 20 },
-    alternator:   { name: "Alternator replacement", keywords: ["alternator"], bookHours: 1.8, parts: [230,310,400], n: 11 },
-    battery:      { name: "Battery replacement", keywords: ["battery"], bookHours: 0.4, parts: [150,195,245], n: 40 },
-    starter:      { name: "Starter replacement", keywords: ["starter"], bookHours: 1.5, parts: [180,250,330], n: 8 },
-    timing_belt:  { name: "Timing belt", keywords: ["timing belt","timing kit"], bookHours: 4.5, parts: [200,290,380], n: 7 },
-    water_pump:   { name: "Water pump", keywords: ["water pump"], bookHours: 2.5, parts: [90,140,200], n: 9 },
-    spark_plugs:  { name: "Spark plugs", keywords: ["spark plug","plugs","tune"], bookHours: 1.0, parts: [40,70,110], n: 22 },
-    struts_front: { name: "Front struts", keywords: ["strut","shock"], bookHours: 2.5, parts: [260,360,480], n: 6 },
-    ac_recharge:  { name: "A/C recharge", keywords: ["a/c","ac recharge","air conditioning","freon","refrigerant"], bookHours: 1.0, parts: [40,70,100], n: 14 },
-    cv_axle:      { name: "CV axle", keywords: ["cv axle","axle","half shaft"], bookHours: 1.5, parts: [90,140,200], n: 4 },
-    diagnostic:   { name: "Diagnostic fee", keywords: ["diagnostic","diagnostics","diagnosis","diagnose","inspection","check engine","scan"], bookHours: 1.0, parts: [0,0,0], n: 30 }
+    brake_front:  { name: "Front brake pads and rotors", keywords: ["front brake","brake pad","rotor","pads","brake job"], bookHours: 1.5, parts: [140,190,250] },
+    brake_rear:   { name: "Rear brake pads and rotors", keywords: ["rear brake","rear pad","rear rotor","rear disc"], bookHours: 1.4, parts: [120,165,220] },
+    brake_fluid:  { name: "Brake fluid flush", keywords: ["brake fluid","fluid flush","bleed"], bookHours: 0.8, parts: [15,25,40] },
+    alternator:   { name: "Alternator replacement", keywords: ["alternator"], bookHours: 1.8, parts: [230,310,400] },
+    battery:      { name: "Battery replacement", keywords: ["battery"], bookHours: 0.4, parts: [150,195,245] },
+    starter:      { name: "Starter replacement", keywords: ["starter"], bookHours: 1.5, parts: [180,250,330] },
+    timing_belt:  { name: "Timing belt", keywords: ["timing belt","timing kit"], bookHours: 4.5, parts: [200,290,380] },
+    water_pump:   { name: "Water pump", keywords: ["water pump"], bookHours: 2.5, parts: [90,140,200] },
+    spark_plugs:  { name: "Spark plugs", keywords: ["spark plug","plugs","tune"], bookHours: 1.0, parts: [40,70,110] },
+    struts_front: { name: "Front struts", keywords: ["strut","shock"], bookHours: 2.5, parts: [260,360,480] },
+    ac_recharge:  { name: "A/C recharge", keywords: ["a/c","ac recharge","air conditioning","freon","refrigerant"], bookHours: 1.0, parts: [40,70,100] },
+    cv_axle:      { name: "CV axle", keywords: ["cv axle","axle","half shaft"], bookHours: 1.5, parts: [90,140,200] },
+    diagnostic:   { name: "Diagnostic fee", keywords: ["diagnostic","diagnostics","diagnosis","diagnose","inspection","check engine","scan"], bookHours: 1.0, parts: [0,0,0] }
   },
+  /* Verified paid invoices. Starts empty; filled at runtime from /api/data (collection "invoices").
+     A record counts only if verified === true. Fields: source (receipt | shop_export | reddit |
+     mystery_shopper | labor_guide), verified, shop_id, job (a key of jobs), carType, year, make,
+     model, zip, parts, hours, labor, paid, date. Unverified seed records are stored but never
+     counted. A seed record whose receipt the reviewer checks becomes verified:true and counts. */
+  invoices: [],
+  invoiceSources: ["receipt","shop_export","reddit","mystery_shopper","labor_guide"],
+  /* RepairPal NATIONAL ranges, pulled 2026-12-04 from repairpal.com year-specific estimator pages
+     (estimates last updated September 3, 2026; a 2016 Honda Civic stands for compact, a 2018
+     Toyota Camry for midsize). They do not factor in location, so the app labels them "national".
+     total and labor are [low, high] in $; parts = total - labor. low is treated as p25 and high as
+     p75 (an assumption: RepairPal does not say what its range covers). Truck and luxury have no
+     reference car, so they are scaled from midsize with the carTypes multipliers. A job appears
+     here only if both reference cars have a RepairPal page; other jobs keep the sample ranges. */
+  baselines: {
+    brake_fluid:  { compact: { total: [85,125],    labor: [85,125] },   midsize: { total: [159,233],  labor: [159,233] } },
+    alternator:   { compact: { total: [890,1211],  labor: [220,322] },  midsize: { total: [686,911],  labor: [256,376] } },
+    starter:      { compact: { total: [652,1106],  labor: [195,286] },  midsize: { total: [560,793],  labor: [232,340] } },
+    water_pump:   { compact: { total: [641,772],   labor: [281,412] },  midsize: { total: [883,1083], labor: [427,627] } },
+    spark_plugs:  { compact: { total: [318,380],   labor: [134,197] },  midsize: { total: [208,265],  labor: [122,179] } },
+    struts_front: { compact: { total: [1141,1329], labor: [403,591] },  midsize: { total: [932,1126], labor: [415,609] } },
+    ac_recharge:  { compact: { total: [300,397],   labor: [207,304] },  midsize: { total: [313,393],  labor: [171,251] } },
+    diagnostic:   { compact: { total: [122,179],   labor: [122,179] },  midsize: { total: [122,179],  labor: [122,179] } }
+  },
+  /* Not used for scoring. RepairPal's brake page is pads only (no rotors, axle not stated), so it is
+     a lower bound for the pads-and-rotors jobs, which keep their sample ranges. Strut quantity
+     (one or a pair) is not stated either. Battery (no Camry page), timing belt (both cars have a
+     chain) and CV axle (no page) have no RepairPal estimate. */
+  referenceOnly: { brake_pads_only: { compact: [277,334], midsize: [294,351] } },
   feeKeywords: ["shop supplies","shop supply","supplies","hazmat","environmental","disposal","shop fee","shop fees","misc","miscellaneous"],
   /* Jobs that come in front and rear versions: a "rear" or "front" word in the line picks the side. */
   sides: { rear: "brake_rear", front: "brake_front" },
@@ -355,15 +387,49 @@ function matchJob(desc){
   return best;
 }
 
-// Step 3: local price range for a job on this car
-function rangeFor(key, carType, local){
-  const j = DATA.jobs[key], ct = DATA.carTypes[carType], lr = DATA.laborRate;
-  const parts = j.parts.map(v => v * ct.parts);
-  const labor = [lr.p25, lr.median, lr.p75].map(r => r * j.bookHours * ct.labor);
-  let total = parts.map((v, i) => v + labor[i]);
-  const conf = !local ? "limited" : j.n >= R.strongN ? "strong" : j.n >= R.someN ? "some" : "limited";
+// Step 3: local price range for a job on this car.
+// Order of preference: (1) live percentiles from verified local invoices (5 or more), (2) the RepairPal
+// national baseline, (3) the hand-typed sample range. (2) and (3) are "limited" data and get widened.
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function countable(i){
+  return isObj(i) && i.verified === true && DATA.invoiceSources.includes(i.source) && hasOwn(DATA.jobs, i.job) && hasOwn(DATA.carTypes, i.carType) &&
+    Number.isFinite(i.parts) && Number.isFinite(i.labor) && i.parts >= 0 && i.labor >= 0 && i.parts + i.labor > 0 && /^\d{5}$/.test(String(i.zip));
+}
+const pctile = (sorted, p) => { const x = (sorted.length - 1) * p, lo = Math.floor(x), hi = Math.ceil(x); return sorted[lo] + (sorted[hi] - sorted[lo]) * (x - lo); };
+const quart = a => { const v = [...a].sort((x, y) => x - y); return [pctile(v, 0.25), pctile(v, 0.5), pctile(v, 0.75)]; };
+function invoiceStats(key, carType, invs = DATA.invoices){
+  const rows = invs.filter(i => countable(i) && i.job === key && i.carType === carType && isLocal(String(i.zip)));
+  if (!rows.length) return { n: 0 };
+  return { n: rows.length, parts: quart(rows.map(i => i.parts)), labor: quart(rows.map(i => i.labor)), total: quart(rows.map(i => i.parts + i.labor)) };
+}
+function laborRateNow(invs = DATA.invoices){
+  const rates = invs.filter(i => countable(i) && Number.isFinite(i.hours) && i.hours > 0 && i.labor > 0 && isLocal(String(i.zip))).map(i => i.labor / i.hours);
+  if (rates.length < R.someN) return DATA.laborRate;
+  const [p25, median, p75] = quart(rates);
+  return { p25, median, p75, n: rates.length, sample: false };
+}
+function baselineRange(key, carType){
+  const b = DATA.baselines[key]; if (!b) return null;
+  const ct = DATA.carTypes[carType]; let lab, tot;
+  if (b[carType]) { lab = b[carType].labor; tot = b[carType].total; }
+  else { const m = b.midsize; lab = m.labor.map(v => v * ct.labor); tot = m.total.map((v, i) => lab[i] + (v - m.labor[i]) * ct.parts); }
+  const parts = tot.map((v, i) => Math.max(0, v - lab[i])), mid = a => (a[0] + a[1]) / 2;
+  return { parts: [parts[0], mid(parts), parts[1]], labor: [lab[0], mid(lab), lab[1]], total: [tot[0], mid(tot), tot[1]] };
+}
+function rangeFor(key, carType, local, invs = DATA.invoices){
+  const j = DATA.jobs[key], ct = DATA.carTypes[carType], lr = laborRateNow(invs), st = invoiceStats(key, carType, invs);
+  const useInv = local && st.n >= R.someN, base = useInv ? null : baselineRange(key, carType);
+  let parts, labor, total, src;
+  if (useInv) { parts = st.parts; labor = st.labor; total = st.total; src = "invoices"; }
+  else if (base) { parts = base.parts; labor = base.labor; total = base.total; src = "national"; }
+  else {
+    parts = j.parts.map(v => v * ct.parts);
+    labor = [lr.p25, lr.median, lr.p75].map(r => r * j.bookHours * ct.labor);
+    total = parts.map((v, i) => v + labor[i]); src = "sample";
+  }
+  const conf = !local ? "limited" : st.n >= R.strongN ? "strong" : st.n >= R.someN ? "some" : "limited";
   if (conf === "limited") total = [total[0] / R.thinWiden, total[1], total[2] * R.thinWiden];
-  return { parts, labor, total, conf, n: j.n, bookHours: j.bookHours * ct.labor };
+  return { parts, labor, total, conf, src, n: useInv ? st.n : 0, bookHours: j.bookHours * ct.labor };
 }
 
 // Step 4: score a price against a range
@@ -376,9 +442,9 @@ function scoreValue(v, r){
 const RANK = { fair: 0, high: 1, very: 2 };
 const WORD = { fair: "Fair", high: "High", very: "Very high", unknown: "Not scored" };
 
-function checkQuote(lines, car, zip){
+function checkQuote(lines, car, zip, invs = DATA.invoices){
   const local = isLocal(zip);
-  const lr = DATA.laborRate;
+  const lr = laborRateNow(invs);
   const scored = [];
   let laborSum = 0;
   for (const l of lines) {
@@ -387,17 +453,17 @@ function checkQuote(lines, car, zip){
     if (key === "shop_fees") { scored.push({ ...l, kind: "fees", total }); continue; }
     if (!key) { scored.push({ ...l, kind: "unmatched", total, verdict: "unknown" }); continue; }
     laborSum += labor;
-    const r = rangeFor(key, car.type, local);
+    const r = rangeFor(key, car.type, local, invs);
     const verdict = scoreValue(total, r.total);
     const reasons = [];
     if (r.parts[2] > 0 && parts > r.parts[2]) reasons.push(`Parts at ${money(parts)} are above what nearby shops charged (${money(r.parts[0])} to ${money(r.parts[2])}).`);
     if (hours > 0 && hours > r.bookHours * R.hoursFlag) reasons.push(`Quoted ${hours} labor hours. The labor guide lists about ${r.bookHours.toFixed(1)}.`);
     const rate = hours > 0 ? labor / hours : 0;
-    if (rate > lr.p75) reasons.push(`Labor rate of ${money(rate)}/hr is above the local range (${money(lr.p25)} to ${money(lr.p75)}/hr).`);
+    if (rate > lr.p75) reasons.push(lr.sample ? `Labor rate of ${money(rate)}/hr is above the sample range we use (${money(lr.p25)} to ${money(lr.p75)}/hr, not yet from real invoices).` : `Labor rate of ${money(rate)}/hr is above the local range (${money(lr.p25)} to ${money(lr.p75)}/hr).`);
     const low = total < r.total[0] * R.lowFlag;
     if (low) reasons.unshift(`This price is far below what nearby shops charged (${money(r.total[0])} to ${money(r.total[2])}). Check it for a typo, or ask what the shop is leaving out.`);
     if (verdict === "fair" && !reasons.length) reasons.push("In line with what people nearby paid for this job.");
-    scored.push({ ...l, kind: "job", key, jobName: DATA.jobs[key].name, total, range: r.total, conf: r.conf, n: r.n, verdict, reasons, low });
+    scored.push({ ...l, kind: "job", key, jobName: DATA.jobs[key].name, total, range: r.total, conf: r.conf, src: r.src, n: r.n, verdict, reasons, low });
   }
   // Shop fees are only judged next to a repair; on their own there is nothing to compare them with.
   if (!scored.some(s => s.kind === "job")) {
@@ -660,6 +726,11 @@ function rangeBar(l){
     <div class="you ${l.verdict}" style="left:${pos(l.total)}%">${money(l.total)}</div></div>
     <div class="blegend"><span>Nearby paid ${money(a)} to ${money(b)}</span><span>Typical ${money(m)}</span></div>`;
 }
+function confText(l){
+  if (l.src === "national") return "National RepairPal estimate, not local prices, so the range is widened";
+  if (l.src === "sample") return "Sample price, not real data, so the range is widened";
+  return CONF[l.conf] + (l.n && l.conf !== "rule" ? `, ${l.n} invoices` : "");
+}
 const CONF = { strong: "Strong local data", some: "Some local data", limited: "Little local data, so compared with labor-guide prices", rule: "Standard shop-fee rule" };
 function renderVerdict(){
   const r = S.result; header("Verdict", "home"); tabs(null);
@@ -678,7 +749,7 @@ function renderVerdict(){
     ${r.lines.map(l => `<div class="lcard"><div class="lhead"><div><strong>${esc(l.desc)}</strong>
       ${l.kind === "job" && l.jobName.toLowerCase() !== l.desc.toLowerCase() ? `<div class="muted">Matched to ${l.jobName.toLowerCase()}</div>` : ""}</div><span style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end">${l.low ? `<span class="vt high">Unusually low</span>` : ""}${vtag(l.verdict)}</span></div>
       ${l.kind === "unmatched" || l.kind === "unscored" ? `<p class="muted" style="margin:10px 0 0">${l.note || "This line doesn’t match a standard job, so it isn’t scored. Ask the shop what it covers."}</p>` :
-        `${rangeBar(l)}<ul class="reasons">${l.reasons.map(x => `<li>${x}</li>`).join("")}</ul><div class="conf">${CONF[l.conf]}${l.n && l.conf !== "rule" ? `, ${l.n} invoices` : ""}</div>`}</div>`).join("")}
+        `${rangeBar(l)}<ul class="reasons">${l.reasons.map(x => `<li>${x}</li>`).join("")}</ul><div class="conf">${confText(l)}</div>`}</div>`).join("")}
     ${r.shops.length ? `<div class="sec" style="margin-top:24px"><h3>Shops nearby that charged less</h3></div>${r.shops.map(s => `<button class="row" onclick="openShop('${s.id}','verdict')">${badge(shopScore(s))}
       <span class="grow"><strong>${s.name}</strong><div class="muted">${s.area}, ${dist(s).toFixed(1)} mi, about ${money(s.est)}</div></span><span class="save">${money(s.save)}<small>less</small></span></button>`).join("")}
       <p class="muted" style="margin:6px 0 0">Shops can’t pay to change a verdict.</p>` : ""}
@@ -875,6 +946,21 @@ function render(){
      invoiceDone: renderInvoiceDone, history: renderHistory, shops: renderShops, shop: renderShop })[S.screen]();
 }
 render();
+
+// Shared verified invoices come from the database. If it is unreachable (offline, or hosted without /api),
+// the table stays empty and checks use the labeled fallbacks.
+async function loadSharedInvoices(){
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch("/api/data?c=invoices", { signal: ctl.signal, cache: "no-store" });
+    clearTimeout(t);
+    if (!r.ok) return 0;
+    const j = await r.json();
+    DATA.invoices = (Array.isArray(j.items) ? j.items : []).filter(countable);
+    return DATA.invoices.length;
+  } catch (e) { return 0; }
+}
+loadSharedInvoices();
 
 /* ========================== OPENING ANIMATION ========================= */
 // The needle sweeps and settles in the green zone. Then the whole green screen

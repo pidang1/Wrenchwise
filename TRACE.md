@@ -158,3 +158,52 @@ The playbook is written for a coding agent running on the user's own computer (C
 - Not covered by the friend's report and untouched: photo reading (OCR) is still not connected.
 - The shop pages still show sample ratings; they are replaced in later build steps.
 - A shop-page invoice carries no car, so it does not feed price percentiles until the data layer links invoices to a job (step 2 and step 9).
+
+---
+
+## Entry 7 — 2026-12-04 — Build step 2: data layer (invoice table, live percentiles, RepairPal baseline)
+
+**Prompt.** The team pulled RepairPal estimates (saved in REPAIRPAL_PULL.md). They are national, not ZIP 02139, with gaps (no timing belt, no CV axle, no Camry battery, pads-only brakes, no labor rate). Decisions asked and answered: (1) RepairPal enters as a labeled baseline table, not as invented invoices; (2) jobs RepairPal doesn't cover keep the old sample numbers, flagged; (3) keep the $135/$160/$185 labor rate, flagged unsourced.
+
+**Response summary.** Replaced the hand-typed ranges and invoice counts with: an invoice table, percentiles and n computed live from verified invoices, then a labeled RepairPal national baseline, then the flagged sample ranges. Scoring rules are unchanged; only where the range comes from changed.
+
+**Code changes (index.html).**
+- `DATA.invoices` (starts empty) and `invoiceSources`. A record counts only if `verified === true`, its source is allowed, the job and car type exist, parts and labor are valid numbers, and it has a 5-digit ZIP. Unverified seed records never count; a Reddit or mystery-shopper record that the reviewer verifies does.
+- `loadSharedInvoices()` fills the table from `/api/data?c=invoices` at startup. It never throws; offline, a non-200 response, or a bad payload leaves the table as it was (empty at first).
+- `invoiceStats`, `quart` and `pctile`: p25, median and p75 of total, parts and labor for one job and car type, local (pilot) ZIPs only.
+- `rangeFor` order: 5 or more verified local invoices (confidence "some" at 5-14, "strong" at 15 or more), else the RepairPal baseline, else the sample range. The baseline and sample ranges are "limited" and widened 15% as before. Out-of-pilot ZIPs always use the fallback.
+- `DATA.baselines`: RepairPal national ranges for 8 jobs (brake fluid, alternator, starter, water pump, spark plugs, front struts, A/C recharge, diagnostic) from the 2016 Civic (compact) and 2018 Camry (midsize). Truck and luxury are derived from midsize with the existing multipliers. Assumption: RepairPal's low and high stand in for p25 and p75.
+- Removed the invented per-job invoice counts (`n: 4` to `n: 40`) and the labor-rate `n: 48`. The labor rate is now flagged `sample: true` and is replaced by the invoice-derived rate once 5 or more exist (`laborRateNow`).
+- Verdict screen: each line says where its range comes from ("National RepairPal estimate, not local prices", "Sample price, not real data", or "Strong/Some local data, N invoices"). The labor-rate reason says "sample range" until real invoices exist. `checkQuote` takes an optional invoice list for testing.
+- `referenceOnly` notes RepairPal's pads-only brake figures ($277-$334 Civic, $294-$351 Camry) as a lower bound that is not used for scoring.
+- Not changed: `api/data.js` (Node isn't installed here to test a server change), shops, the shop score, logging a repair.
+
+**Sample verdicts after the change (ZIP 02143).**
+
+| Sample | Quote | Typical | Fair up to | Verdict |
+|---|---|---|---|---|
+| Brake job (Civic) | $840 | $535 | $754 | High (front brakes: sample range; brake fluid: national) |
+| Alternator (Camry) | $785 | $975 | $1,296 | Fair (all national) |
+| Timing belt (Outback) | $2,220 | $2,023 | $2,690 | High (the total is within range; the High comes from the bump rule because the shop-fee line is Very high) |
+
+**Tests** (browser pane, local static server).
+
+| Test | Result |
+|---|---|
+| Regressions: brake High, alternator Fair, timing belt High; p75 and p75 + IQR boundaries (4); Union Square 9.4; matching; no low-price flag on the samples | Pass |
+| Sources: 8 jobs national, 5 jobs sample, empty table, no hand-typed `n` anywhere | Pass |
+| Baseline numbers: Camry and Civic alternator, parts and labor split, truck derivation, labor-only job, out-of-pilot ZIP | Pass |
+| Live percentiles: quartiles for 5 invoices; n = 4 limited, 5 and 14 some, 15 strong; unverified, string "true", unknown source, non-Boston ZIP, other car type, other job and malformed records all ignored; a verified Reddit seed counts | Pass |
+| Invoice-backed verdicts ($620 Fair, $1,400 Very high); labor rate from invoices | Pass |
+| Loader with a stubbed fetch: good, mixed, bad shape, server error, offline | Pass |
+| Verdict wording per source; old saved history still opens | Pass |
+| Total | 54 checks pass |
+| Console | Only a 404 for `/api/data` on the local static server (expected; on Vercel the endpoint exists) |
+| Deploys on Vercel | Not yet checked: nothing committed or pushed |
+
+**Known limits, for review.**
+- All jobs now show "limited" data, because the invoice table is empty. That is the intended, honest result.
+- The Outback sample's water pump ($370) is far below RepairPal's national $883-$1,083 and still scores Fair, because the quote is under the range. It sits just above the 0.4 low-price threshold, so it isn't flagged. In a real timing-belt job the pump is usually bundled with the belt.
+- RepairPal's range may not be a p25-p75, and it is national, not Boston.
+- The brake jobs, battery, timing belt and CV axle still use unsourced sample numbers.
+- Strut quantity (one or a pair) is unknown.

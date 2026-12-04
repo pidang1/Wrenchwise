@@ -134,7 +134,9 @@ that no shop can pay to influence. Full business context is in SPEC.md.
 Build step 1 (architecture switch) is DONE and verified live (Upstash connected, health check
 and write/read tested; the test record is deleted). Vercel CLI playbook not run; ask before running.
 A friend's QA report (17 cases) was fixed in index.html on 2026-12-04 (see TRACE Entry 6).
-Step 2 (data layer) is blocked on REPAIRPAL_PULL.md: the team fills in RepairPal estimates for
-13 jobs on a 2018 Camry and a 2016 Civic at one Boston ZIP (02139 by default; record the ZIP used)
-plus the local labor rate. Do not invent numbers. Then build the invoice table, live percentiles
-from verified records only, and cited seed data labeled "Sample prices".
+Step 2 (data layer) is BUILT and tested, not yet committed or pushed; waiting for user review
+(see TRACE Entry 7). Prices now come from: live percentiles of verified invoices (5+ local), else
+the RepairPal NATIONAL baseline (REPAIRPAL_PULL.md, labeled "national, not local"), else the old
+sample ranges (flagged). No invented invoices; the invoice table starts empty. Labor rate stays
+the unsourced $135/$160/$185 sample until 5+ verified invoices exist. After review, step 3
+(quote reading with in-browser OCR).
