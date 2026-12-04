@@ -77,6 +77,16 @@ h3{font-weight:600;font-size:18px;letter-spacing:-.015em;margin:0}
 /* buttons */
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border-radius:999px;border:0;font-weight:600;font-size:17px;letter-spacing:-.01em;cursor:pointer;transition:transform .12s}
 .btn:active{transform:scale(.98)}
+/* Brief, smooth motion: a new screen eases in, and controls respond to touch. Off under Reduce Motion. */
+@keyframes ww-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.content.enter>*{animation:ww-in .2s cubic-bezier(.2,.7,.2,1) both}
+.btn,.chip,.row,.mini,.small-btn,.iconbtn,.link,.tile div,.tabs button,.seg button{transition:transform .14s ease,background-color .18s ease,color .18s ease,border-color .18s ease,opacity .18s ease}
+.chip:active,.row:active,.mini:active,.small-btn:active,.iconbtn:active,.tabs button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  .content.enter>*{animation:none}
+  .btn,.chip,.row,.mini,.small-btn,.iconbtn,.link,.tile div,.tabs button,.seg button{transition:none}
+  .btn:active,.chip:active,.row:active,.mini:active,.small-btn:active,.iconbtn:active,.tabs button:active{transform:none}
+}
 .btn-primary{background:var(--green);color:var(--on-green)}
 .btn-light{background:var(--on-green);color:#163D2E}
 .btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);margin-top:10px}
@@ -226,6 +236,28 @@ h3{font-weight:600;font-size:18px;letter-spacing:-.015em;margin:0}
 .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border-radius:999px;padding:4px}
 .opts button{height:42px;border:0;border-radius:999px;background:transparent;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
 .opts button[aria-pressed="true"]{background:var(--green);color:var(--on-green)}
+
+/* social: avatars, toast, friends, shop page, reviewer */
+.avl{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;flex:none;line-height:1}
+.frl{display:flex;align-items:center;gap:12px}
+.frl .avl{border:2px solid var(--card);margin-right:-10px}
+.frl .avl:last-of-type{margin-right:0}
+.toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,12px);background:var(--ink);color:var(--concrete);padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:40;width:max-content;max-width:calc(100% - 40px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.mapnone button{pointer-events:auto}
+.acts{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.act{flex:1;min-width:90px;display:flex;align-items:center;justify-content:center;height:46px;border-radius:999px;background:var(--card);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}
+.act:active{transform:scale(.97)}
+.btn-ghost[aria-pressed="true"]{border-color:var(--green);color:var(--fair)}
+.mecard{background:var(--green);color:var(--on-green);border-radius:24px;padding:18px;margin-bottom:22px}
+.code{font-weight:700;border-radius:14px;padding:10px 12px;word-break:break-all}
+.mecard .code{font-weight:800;font-size:38px;letter-spacing:.14em;padding:0;margin:14px 0}
+.small-btn.ghost{background:transparent;color:var(--on-green);border:1.5px solid var(--on-green2)}
+.small-btn.ghostd{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.more{margin-top:16px}
+.more summary{cursor:pointer;font-weight:600;color:var(--ink2);padding:8px 0}
+.rcimg{width:100%;border-radius:14px;display:block}
 </style>
 </head>
 <body>
@@ -310,34 +342,132 @@ const DATA = {
   sides: { rear: "brake_rear", front: "brake_front" },
   shopFees: { maxPctOfLabor: 0.10, cap: 50 },
   rules: { highIqr: 1.0, strongN: 15, someN: 5, thinWiden: 1.15, hoursFlag: 1.25, lowFlag: 0.4, maxMoney: 100000, maxHours: 100 },
-  /* Shops: pf/work/explain scores come from verified customers (sample values).
-     priceIndex = this shop's prices vs the local typical (0.9 = 10% below). */
+  /* Shops: REAL auto repair shops in Greater Boston from OpenStreetMap (114 with a street address,
+     pulled 2026-12-04, ODbL, openstreetmap.org/copyright). They carry no ratings or prices: a score appears only
+     after a verified invoice and rating exist (see shopStats). Fields: id, name, addr, city, zip, phone, web, lat, lng. */
   shops: [
-    { id:"union",      name:"Union Square Auto",        area:"Somerville",    lng:-71.095, lat:42.379, priceIndex:0.88, work:0.95, explain:0.92, verified:64, fair:true,  jobs:"all", friends:[["Maya",9.4],["Jordan",8.9]] },
-    { id:"massave",    name:"Mass Ave Motors",          area:"Cambridge",     lng:-71.108, lat:42.368, priceIndex:0.94, work:0.90, explain:0.85, verified:41, fair:true,  jobs:"all", friends:[["Priya",8.7]] },
-    { id:"fells",      name:"Fells Garage",             area:"Medford",       lng:-71.106, lat:42.419, priceIndex:0.84, work:0.88, explain:0.70, verified:23, fair:false, jobs:["brake_front","brake_rear","brake_fluid","battery","alternator","starter","diagnostic","spark_plugs"], friends:[] },
-    { id:"brighton",   name:"Brighton Import Repair",   area:"Brighton",      lng:-71.150, lat:42.349, priceIndex:0.91, work:0.93, explain:0.90, verified:37, fair:true,  jobs:"all", friends:[["Leo",9.1]] },
-    { id:"southie",    name:"Southie Service Center",   area:"South Boston",  lng:-71.045, lat:42.335, priceIndex:1.02, work:0.80, explain:0.75, verified:29, fair:false, jobs:"all", friends:[] },
-    { id:"davis",      name:"Davis Square Garage",      area:"Somerville",    lng:-71.122, lat:42.396, priceIndex:0.97, work:0.90, explain:0.95, verified:52, fair:true,  jobs:"all", friends:[["Maya",8.8],["Leo",8.2]] },
-    { id:"inman",      name:"Inman Auto Care",          area:"Cambridge",     lng:-71.099, lat:42.373, priceIndex:1.08, work:0.85, explain:0.80, verified:18, fair:false, jobs:"all", friends:[["Jordan",7.1]] },
-    { id:"charlestown",name:"Charlestown Brake & Tire", area:"Charlestown",   lng:-71.062, lat:42.376, priceIndex:0.90, work:0.92, explain:0.88, verified:33, fair:true,  jobs:["brake_front","brake_rear","brake_fluid","struts_front","cv_axle","battery","diagnostic"], friends:[] },
-    { id:"backbay",    name:"Back Bay Auto Works",      area:"Back Bay",      lng:-71.082, lat:42.347, priceIndex:1.30, work:0.82, explain:0.90, verified:26, fair:false, jobs:"all", friends:[["Priya",6.1]] },
-    { id:"allston",    name:"Allston Car Clinic",       area:"Allston",       lng:-71.130, lat:42.355, priceIndex:1.12, work:0.70, explain:0.60, verified:15, fair:false, jobs:"all", friends:[] },
-    { id:"brookline",  name:"Brookline Village Motors", area:"Brookline",     lng:-71.118, lat:42.333, priceIndex:1.05, work:0.95, explain:0.92, verified:44, fair:false, jobs:"all", friends:[["Leo",8.4]] },
-    { id:"jp",         name:"JP Auto Repair",           area:"Jamaica Plain", lng:-71.112, lat:42.312, priceIndex:0.92, work:0.86, explain:0.82, verified:31, fair:true,  jobs:"all", friends:[] },
-    { id:"eastie",     name:"Eastie Auto",              area:"East Boston",   lng:-71.024, lat:42.370, priceIndex:0.95, work:0.80, explain:0.70, verified:20, fair:false, jobs:"all", friends:[] },
-    { id:"dorchester", name:"Dorchester Motor Service", area:"Dorchester",    lng:-71.058, lat:42.305, priceIndex:1.00, work:0.84, explain:0.86, verified:27, fair:false, jobs:"all", friends:[["Jordan",7.8]] },
-    { id:"porter",     name:"Porter Square Auto",       area:"Cambridge",     lng:-71.118, lat:42.388, priceIndex:0.99, work:0.78, explain:0.72, verified:19, fair:false, jobs:"all", friends:[] },
-    { id:"kendall",    name:"Kendall Quick Lube",       area:"Cambridge",     lng:-71.087, lat:42.364, priceIndex:1.18, work:0.75, explain:0.65, verified:12, fair:false, jobs:["battery","spark_plugs","ac_recharge","diagnostic","brake_fluid"], friends:[] }
+    { id:"osm-w29903287", name:"A & I's Auto Repair", addr:"405 Cambridge Street", lat:42.35557, lng:-71.13379 },
+    { id:"osm-n9839073199", name:"A-1 Automatic Transmission Service", addr:"914 Huntington Avenue", city:"Boston", zip:"02115", phone:"+1-617-738-0760", web:"https://a-1autotransmission.com", lat:42.33166, lng:-71.11234 },
+    { id:"osm-n10130955299", name:"A-Z Auto Center", addr:"1550 Commonwealth Avenue", city:"Brighton", zip:"02135", phone:"+1-617-202-2656", web:"https://www.azautocenters.com/", lat:42.3444, lng:-71.14173 },
+    { id:"osm-w196450369", name:"A1 Automotive Repair", addr:"39 Dudley Street", city:"Arlington", zip:"02476", lat:42.42103, lng:-71.16609 },
+    { id:"osm-n11038399319", name:"Advance Tire", addr:"185 Broadway", phone:"+1 617 864 8989", web:"https://www.advancetire.net/", lat:42.36586, lng:-71.09185 },
+    { id:"osm-w29823837", name:"Aladdin Auto", addr:"162 Alewife Brook Parkway", lat:42.39125, lng:-71.13746 },
+    { id:"osm-w29954724", name:"Alba's Auto Repair", addr:"642 Washington Avenue", zip:"01821", lat:42.41166, lng:-71.03173 },
+    { id:"osm-w29794034", name:"Alewife Automotive", addr:"10 Sunnyside Avenue", city:"Arlington", zip:"02474", lat:42.40786, lng:-71.13458 },
+    { id:"osm-w29822845", name:"Alewife Automotive", addr:"33 Mystic Avenue", city:"Medford", zip:"02155", phone:"+1-617-776-7018", web:"https://alewifeautowerks.com/", lat:42.41345, lng:-71.10958 },
+    { id:"osm-w1070827135", name:"Allston Auto Brokers", addr:"411 Cambridge Street", lat:42.35544, lng:-71.13402 },
+    { id:"osm-n9612255223", name:"Allston Auto Tech", addr:"7-9 Craftsman Street", city:"Allston", zip:"02134", web:"http://www.allstonautotech.com/", lat:42.35374, lng:-71.13574 },
+    { id:"osm-w1047000951", name:"Allston Auto Works Specialists Inc", addr:"87R Harvard Avenue", city:"Allston", zip:"02134", lat:42.35358, lng:-71.13278 },
+    { id:"osm-w29680639", name:"Allston Collision Center", addr:"420 Cambridge Street", web:"https://www.allstoncollisioncenter.com/", lat:42.35451, lng:-71.13424 },
+    { id:"osm-n12050566919", name:"Alpha Collision Center", addr:"30 Park Avenue", city:"Arlington", zip:"02476", lat:42.42528, lng:-71.18132 },
+    { id:"osm-w29618044", name:"Anko Auto Service", addr:"27-33 Shelby Street", city:"East Boston", zip:"02128", lat:42.38027, lng:-71.0277 },
+    { id:"osm-w196456914", name:"Antoines Auto Repair", addr:"1432 Massachusetts Avenue", city:"Arlington", zip:"02476", lat:42.42463, lng:-71.18723 },
+    { id:"osm-w29907326", name:"APA Automotive", addr:"73 Pleasant Street", city:"Cambridge", zip:"02139", phone:"+1-617-876-5544", lat:42.36278, lng:-71.11016 },
+    { id:"osm-w29641433", name:"AR Enterprise", addr:"85 River Street", city:"Arlington", zip:"02474", lat:42.41469, lng:-71.13866 },
+    { id:"osm-w402789367", name:"Arborway Auto Service", addr:"207 South Street", city:"Jamaica Plain", zip:"02130", phone:"+1-617-524-4505", web:"https://www.arborwayauto.com/", lat:42.30303, lng:-71.1149 },
+    { id:"osm-w29823051", name:"Arlington Automatic Transmission", addr:"111 Broadway", city:"Arlington", zip:"02474", lat:42.41038, lng:-71.14011 },
+    { id:"osm-n4578564793", name:"Atlas Auto Body", addr:"1605 North Shore Road", zip:"02151", phone:"+1 781-284-9693", web:"https://atlasautobody.com/", lat:42.40546, lng:-70.99449 },
+    { id:"osm-n11178089640", name:"Barnes & Walsh Auto Body", addr:"224 Somerville Avenue", city:"Somerville", zip:"02143", lat:42.37809, lng:-71.09194 },
+    { id:"osm-n14323268574", name:"BBC Auto Repair", addr:"42 Joy Street", city:"Somerville", zip:"02143", phone:"+1-617-629-0058", lat:42.37928, lng:-71.08713 },
+    { id:"osm-w29915511", name:"Belmont Auto Center", addr:"180 Belmont Street", city:"Watertown", zip:"02472", phone:"+1 781 354 3555", web:"https://belmont-autocenter.com/", lat:42.37587, lng:-71.15807 },
+    { id:"osm-w196455462", name:"Boston Auto Exchange", addr:"19 Park Avenue", city:"Arlington", zip:"02476", lat:42.42556, lng:-71.18255 },
+    { id:"osm-n9831757766", name:"Boston Village Auto Body & Repairs", addr:"1 Emery Road", lat:42.3549, lng:-71.13569 },
+    { id:"osm-w29715097", name:"Boyles Body Works", addr:"29 Sunnyside Avenue", lat:42.40831, lng:-71.13353 },
+    { id:"osm-n355795165", name:"Brazil Auto Repair", addr:"621 Somerville Avenue", lat:42.38418, lng:-71.11022 },
+    { id:"osm-w196450240", name:"Brown Automotive Services", addr:"1116 Massachusetts Avenue", city:"Arlington", zip:"02476", lat:42.4218, lng:-71.17297 },
+    { id:"osm-w29680636", name:"Cambridge Street Auto Service", addr:"445 Cambridge Street", web:"https://www.cambridgestauto.com/", lat:42.35469, lng:-71.13549 },
+    { id:"osm-w29863705", name:"Century Auto", addr:"448 Eastern Avenue", city:"Malden", zip:"02148", phone:"+1 781 3223981", lat:42.4286, lng:-71.0569 },
+    { id:"osm-w29950319", name:"Commericial Auto Body", addr:"15 Madison Street", city:"Malden", zip:"02148", phone:"+1 781-324-7185", lat:42.4232, lng:-71.06802 },
+    { id:"osm-w750980807", name:"Coolidge Square Tire and Auto Service", addr:"619 Mount Auburn Street", lat:42.37078, lng:-71.15813 },
+    { id:"osm-n11178071865", name:"Dino's Auto Center / Auto Mechanic Sousa", addr:"308 McGrath Highway", city:"Somerville", zip:"02143", lat:42.37924, lng:-71.08988 },
+    { id:"osm-n14321033287", name:"DM Collision Center", addr:"48 Joy Street", city:"Somerville", zip:"02143-2111", phone:"+1-617-623-1111", lat:42.37904, lng:-71.0869 },
+    { id:"osm-w29649575", name:"Dorchester Car Care", addr:"64 Pleasant Street", city:"Dorchester", zip:"02125", lat:42.31419, lng:-71.05945 },
+    { id:"osm-w196452105", name:"Dudley Automotive Services", addr:"9 Dudley Street Place", city:"Arlington", zip:"02476", lat:42.42074, lng:-71.16764 },
+    { id:"osm-w196450954", name:"Dudley Collision", addr:"20 Hobbs Court", city:"Arlington", zip:"02476", lat:42.42266, lng:-71.17214 },
+    { id:"osm-n11261962452", name:"E-Z Auto Care", addr:"172 Chelsea Street", city:"Everett", zip:"02149", phone:"+1 617-389-3739", web:"https://ezautocare-ma.com", lat:42.40454, lng:-71.04869 },
+    { id:"osm-w29521425", name:"Eli's Garage", addr:"12 Beach Street", phone:"+1 781 3210880", web:"https://www.maldencarrepair.com/", lat:42.43466, lng:-71.03052 },
+    { id:"osm-n14235230041", name:"Elias & Abe Auto Repair", addr:"258 Broadway", city:"Somerville", zip:"02145", lat:42.39055, lng:-71.09069 },
+    { id:"osm-n1739830663", name:"Eurasia LT, Inc.", addr:"504 Medford Street", city:"Malden", phone:"+1 781 3244466", lat:42.4176, lng:-71.08515 },
+    { id:"osm-w29674682", name:"EuroTech Auto Body Inc.", addr:"53 Smith Place", lat:42.39271, lng:-71.15213 },
+    { id:"osm-n1736801905", name:"Exchange Brake & Alignment", addr:"37 Thacher Street", city:"Malden", phone:"+1 781 3222900", lat:42.42051, lng:-71.07948 },
+    { id:"osm-n11139893564", name:"Express Tire and Auto Service", addr:"433 Main Street", phone:"+1617 924-8473", web:"https://www.expresstireinc.com/", lat:42.37065, lng:-71.19423 },
+    { id:"osm-n11500332805", name:"Firestone Complete Auto Care", addr:"972 Commonwealth Avenue", lat:42.35124, lng:-71.11996 },
+    { id:"osm-n4137279571", name:"Foreign Auto Center", addr:"251 Prospect Street", phone:"+1 617 876 1262", lat:42.37165, lng:-71.09989 },
+    { id:"osm-n10847187107", name:"Foreign Body Works", addr:"26 Massachusetts Avenue", city:"Arlington", zip:"02474", lat:42.40106, lng:-71.13722 },
+    { id:"osm-w29578541", name:"Forest Hills Auto", addr:"235 Hyde Park Avenue", zip:"02130", lat:42.29416, lng:-71.11767 },
+    { id:"osm-n13710572469", name:"Forest Hills Auto Service", addr:"235 Hyde Park Ave", city:"Boston", zip:"02130", phone:"+1-617-522-9595", web:"https://foresthillsautoservices.com", lat:42.29416, lng:-71.11765 },
+    { id:"osm-n13753067222", name:"Four Wheels Auto", addr:"83 Albion Street", city:"Somerville", zip:"02143", phone:"+1-617-629-0030", lat:42.39141, lng:-71.1069 },
+    { id:"osm-n1736801906", name:"Franks's Auto Repair", addr:"189 Highland Avenue", city:"Malden", phone:"+1 781 3216744", lat:42.42067, lng:-71.07966 },
+    { id:"osm-n355795166", name:"GE Auto Repair", addr:"631 Somerville Avenue", phone:"+1 781-831-1034", lat:42.38447, lng:-71.11058 },
+    { id:"osm-n14321033286", name:"Gene Automotive", addr:"56 Joy Street", city:"Somerville", zip:"02143-2111", phone:"+1-617-591-8300", lat:42.37887, lng:-71.0868 },
+    { id:"osm-n9647706587", name:"Glenville Terrace Auto Body", addr:"10 Glenville Terrace", city:"Allston", zip:"02134", web:"http://glenvilleauto.com/", lat:42.35148, lng:-71.13082 },
+    { id:"osm-n6117499358", name:"Goodyear", addr:"1 Bow Street", city:"Somerville", lat:42.38068, lng:-71.09668 },
+    { id:"osm-n11974192150", name:"Grey Patti Auto Repair", addr:"960 Massachusetts Avenue", city:"Arlington", zip:"02476", lat:42.41855, lng:-71.16723 },
+    { id:"osm-n1738385791", name:"Ideal Frame & Alignment", addr:"147 Highland Avenue", city:"Malden", phone:"+1 781 3243324", lat:42.41916, lng:-71.07955 },
+    { id:"osm-w29922364", name:"J & K Auto Body", addr:"586 Washington Street", zip:"02135", lat:42.35009, lng:-71.16598 },
+    { id:"osm-n6067911687", name:"J & M Auto Repair", addr:"320 Charger Street", city:"Revere", zip:"02151", phone:"+1 781-284-9595", web:"http://jmautorepairma.com", lat:42.42782, lng:-71.00825 },
+    { id:"osm-n3357074935", name:"J&P Garage", addr:"9 Eatonia Street", city:"Allston", zip:"02134", lat:42.35999, lng:-71.12717 },
+    { id:"osm-n9831757767", name:"JCB Auto", addr:"8A Rugg Road", web:"http://jcbauto.com/", lat:42.3548, lng:-71.13566 },
+    { id:"osm-w29519447", name:"JN Phillips Auto Glass", addr:"210;216 Carter Street", lat:42.39901, lng:-71.04099 },
+    { id:"osm-w29637137", name:"John & Nick's", addr:"975 Massachusetts Avenue", city:"Cambridge", lat:42.36925, lng:-71.11029 },
+    { id:"osm-w29652930", name:"John's Auto Repair", addr:"514 Riverside Avenue", lat:42.41008, lng:-71.08507 },
+    { id:"osm-w29833964", name:"Lightning Lube", addr:"320 Everett Avenue", lat:42.40053, lng:-71.04146 },
+    { id:"osm-n2560831328", name:"Louis' Foreign Car Garage", addr:"191 Salem Street", city:"Malden", phone:"+1 781 3249274", lat:42.42956, lng:-71.06048 },
+    { id:"osm-n3067087244", name:"Maaco Auto Body Shop", addr:"444 Somerville Avenue", city:"Somerville", web:"http://www.maaco-somerville.com/", lat:42.38175, lng:-71.10275 },
+    { id:"osm-n13456424301", name:"MacKenzie Motors", addr:"296 North Beacon Street", zip:"02135", phone:"+1-617-254-2886", lat:42.35708, lng:-71.15406 },
+    { id:"osm-w196453367", name:"Mass Ave Sunoco", addr:"1132 Massachusetts Avenue", city:"Arlington", zip:"02476", lat:42.42203, lng:-71.17336 },
+    { id:"osm-w29682196", name:"Mavis Tires & Brakes", addr:"2501 Massachusetts Avenue", phone:"+1-617-213-0980", web:"https://www.mavis.com/locations/cambridge-ma/", lat:42.39942, lng:-71.13222 },
+    { id:"osm-w29537148", name:"Mavis Tires and Brakes", addr:"18 Terminal Street", lat:42.40219, lng:-71.0512 },
+    { id:"osm-n9953296894", name:"McGovern Honda Service Center", addr:"100 Broadway", city:"Everett", zip:"02149", phone:"+1-617-420-5180", web:"https://www.mcgovernhonda.com/", lat:42.39766, lng:-71.06466 },
+    { id:"osm-n10847170240", name:"Meineke", addr:"22 Massachusetts Avenue", city:"Arlington", zip:"02474", phone:"+1-781-819-2431", web:"https://www.meineke.com/locations/ma/arlington-109/", lat:42.40128, lng:-71.13706 },
+    { id:"osm-n11178071861", name:"Mercedes-Benz of Boston Service Center", addr:"259 McGrath Highway", city:"Somerville", zip:"02143", lat:42.37873, lng:-71.08895 },
+    { id:"osm-w29614043", name:"Midas", addr:"65 Commercial Street", zip:"02148", lat:42.42497, lng:-71.07449 },
+    { id:"osm-w196448802", name:"Mirak Chevrolet Service, Tires, Parts, and Accessories Center", addr:"26 Hobbs Court", city:"Arlington", zip:"02476", lat:42.42326, lng:-71.17182 },
+    { id:"osm-w29653106", name:"Monro Muffler Brake", addr:"20 Revere Beach Parkway", city:"Medford", zip:"02155", phone:"+1-781-395-5305", web:"https://locations.monro.com/ma/medford/20-revere-beach-parkway", lat:42.40503, lng:-71.08018 },
+    { id:"osm-w29788090", name:"Motorsport Garage", addr:"410 Cambridge Street", web:"http://www.motorsportgarage.com/", lat:42.35437, lng:-71.13347 },
+    { id:"osm-w29516095", name:"New England Automatic Transmission", addr:"372 Rindge Avenue", city:"Cambridge", phone:"+1 617 354 4561", lat:42.39371, lng:-71.13896 },
+    { id:"osm-n11178089639", name:"New England Collision Center", addr:"224 Somerville Avenue", city:"Somerville", zip:"02143", web:"https://newenglandcollisioncenter.com", lat:42.37796, lng:-71.0919 },
+    { id:"osm-w29952916", name:"New Shelby Auto Body & Repair", addr:"345 Princeton Street", city:"East Boston", zip:"02128", lat:42.3805, lng:-71.02733 },
+    { id:"osm-w29850216", name:"Nick's Foreign Car Center", addr:"121 Beach Street", phone:"+1 617 6618558", web:"https://www.nicksforeigncarcenter.com/", lat:42.43233, lng:-71.02656 },
+    { id:"osm-n8210102229", name:"P & M Service Center", addr:"82 Concord Avenue", city:"Belmont", lat:42.39132, lng:-71.1612 },
+    { id:"osm-n854077384", name:"P&E Auto Service", addr:"446 Western Avenue", city:"Boston", zip:"02135", lat:42.3621, lng:-71.14154 },
+    { id:"osm-w29878843", name:"Pep Boys", addr:"1848;1850 Revere Beach Parkway", lat:42.40207, lng:-71.04939 },
+    { id:"osm-n12961221490", name:"Peter Ford MFG. Co.", addr:"50 Park Street", lat:42.38106, lng:-71.10713 },
+    { id:"osm-n9824062767", name:"Polestar Boston Service Center", addr:"63 North Beacon Street", web:"https://villageautomotive.com/polestar-boston-service-center/", lat:42.35443, lng:-71.14083 },
+    { id:"osm-n11169641672", name:"Pro Car Sound & Security", addr:"267 Broadway", city:"Malden", zip:"02148", phone:"+1-781-605-3526", web:"https://www.procarsoundsecurity.com", lat:42.43215, lng:-71.03919 },
+    { id:"osm-n4137279569", name:"Prospect Auto", addr:"247 Prospect Street", phone:"+1 617 354 2300", lat:42.37151, lng:-71.09996 },
+    { id:"osm-n1739830668", name:"Rigano's Towing Service", addr:"1081 Fellsway", city:"Malden", phone:"+1 781 3220303", lat:42.41824, lng:-71.08556 },
+    { id:"osm-w29764112", name:"Rivian Service Center", addr:"25 Griffin Way", city:"Chelsea", zip:"02150", phone:"+1 855 748 4265", web:"https://rivian.com", lat:42.3908, lng:-71.02431 },
+    { id:"osm-n10817024555", name:"Safelite AutoGlass", addr:"94 Massachusetts Avenue", city:"Arlington", zip:"02474", lat:42.40273, lng:-71.13885 },
+    { id:"osm-n13456426601", name:"Samuels Jaguar Motors", addr:"296 North Beacon Street", zip:"02135", phone:"+1-617-787-1187", lat:42.35691, lng:-71.15413 },
+    { id:"osm-w29937186", name:"Shimon's Service Station", addr:"445 Harvard Street", city:"Brookline", zip:"02446", phone:"+1-617-566-9538", lat:42.34642, lng:-71.1277 },
+    { id:"osm-w29729546", name:"Smooth Automotive", addr:"86 River Street", city:"Arlington", zip:"02474", web:"https://www.smoothautomotive.com", lat:42.4149, lng:-71.13919 },
+    { id:"osm-n11972069178", name:"Somerville Auto Repair", addr:"453 Somerville Avenue", lat:42.3826, lng:-71.10276 },
+    { id:"osm-n1806733254", name:"Sparks Computerized Car Care", addr:"286 Lebanon Street", city:"Melrose", phone:"+1 781 662 4847", lat:42.44882, lng:-71.059 },
+    { id:"osm-w29828897", name:"Sullivan Tire", addr:"263 Beacon Street", city:"Somerville", zip:"02143", phone:"+18572426600", web:"https://www.sullivantire.com/locations/0117-somerville-ma", lat:42.38283, lng:-71.11143 },
+    { id:"osm-n11500332806", name:"Sullivan Tire & Auto Service", addr:"950 Commonwealth Avenue", lat:42.35108, lng:-71.11873 },
+    { id:"osm-w1554815059", name:"Sun Auto", addr:"48 New Street", lat:42.38808, lng:-71.14027 },
+    { id:"osm-n10847170241", name:"Superior Auto Center", addr:"36 Massachusetts Avenue", city:"Arlington", zip:"02474", lat:42.40156, lng:-71.13742 },
+    { id:"osm-w1051737244", name:"Swedish Motors", addr:"1090 Commonwealth Avenue", city:"Boston", zip:"02215", web:"https://bostonswedishmotors.com/", lat:42.35164, lng:-71.12413 },
+    { id:"osm-n1915819475", name:"Today's Collision Repair Center", addr:"375 Washington Street", city:"Malden", phone:"+1 781 3216080", web:"https://todayscollision.com/", lat:42.43976, lng:-71.07122 },
+    { id:"osm-w196456777", name:"Top Notch Collision", addr:"14 Dudley Court", city:"Arlington", zip:"02476", lat:42.42034, lng:-71.16692 },
+    { id:"osm-n13329516372", name:"United Auto Repair", addr:"13 Bowdoin Street", city:"Boston", zip:"02124", lat:42.29942, lng:-71.07261 },
+    { id:"osm-n11178071858", name:"Valvoline", addr:"182 Washington Street", city:"Somerville", zip:"02143", phone:"+1 617-666-9501", web:"https://store.vioc.com/ma/somerville/oil-change-ab0001.html", lat:42.37966, lng:-71.09043 },
+    { id:"osm-w29682258", name:"Valvoline", addr:"2485 Massachusetts Avenue", city:"Cambridge", web:"https://store.vioc.com/ma/cambridge/oil-change-ab1111.html", lat:42.39917, lng:-71.13194 },
+    { id:"osm-w29878868", name:"Valvoline", addr:"1744 Revere Beach Parkway", web:"https://store.vioc.com/ma/everett/oil-change-ab1119.html", lat:42.40184, lng:-71.04482 },
+    { id:"osm-w29788901", name:"Valvoline Instant Oil Change", addr:"222 Brighton Avenue", city:"Allston", zip:"02134", phone:"+16177826515", web:"https://store.vioc.com/ma/allston/oil-change-ab1110.html", lat:42.35318, lng:-71.13548 },
+    { id:"osm-w164449632", name:"Valvoline Instant Oil Change", addr:"82 Mystic Street", city:"Arlington", zip:"02474", lat:42.41817, lng:-71.15133 },
+    { id:"osm-w29517218", name:"Valvoline Instant Oil Change", addr:"212 Salem Street", city:"Medford", phone:"+1 781 3910404", web:"https://store.vioc.com/ma/medford/oil-change-ab1109.html", lat:42.41991, lng:-71.10143 },
+    { id:"osm-n2560831332", name:"Valvoline Instant Oil Change", addr:"100 Broadway", city:"Malden", zip:"02148", phone:"+17813241694", web:"https://store.vioc.com/ma/malden/oil-change-ab1144.html", lat:42.42651, lng:-71.04191 },
+    { id:"osm-w576788396", name:"Watertown Gas & Service", addr:"39 Watertown Street", city:"Watertown", zip:"02472", phone:"+1 617 926 6822", lat:42.3645, lng:-71.18822 }
   ],
   you: { lng:-71.098, lat:42.381 }
 };
 
 /* ============================ SHOP SCORES ============================= */
-// Price fairness is automatic: it comes from comparing a shop's verified invoices to local prices.
-const priceFair = sh => Math.max(0, Math.min(1, 1 - (sh.priceIndex - 0.85) * 1.6));
-const shopScore = sh => 10 * (0.5 * priceFair(sh) + 0.3 * sh.work + 0.2 * sh.explain);
-const scoreColor = v => v >= 9 ? "#163D2E" : v >= 8 ? "#2C7A50" : v >= 6.5 ? "#C4861C" : "#C8432F";
+// A shop's score is the average of its verified "liked it" ratings (see shopStats). No verified rating, no score.
+const shopScore = sh => { const st = shopStats(sh.id); return st.n ? st.avg : null; };
+const scoreColor = v => v == null ? "#8A928D" : v >= 9 ? "#163D2E" : v >= 8 ? "#2C7A50" : v >= 6.5 ? "#C4861C" : "#C8432F";
 function dist(sh){
   const R2 = 3959, toR = d => d * Math.PI / 180, a = DATA.you;
   const dLat = toR(sh.lat - a.lat), dLng = toR(sh.lng - a.lng);
@@ -391,16 +521,21 @@ function matchJob(desc){
 // Order of preference: (1) live percentiles from verified local invoices (5 or more), (2) the RepairPal
 // national baseline, (3) the hand-typed sample range. (2) and (3) are "limited" data and get widened.
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const invTotal = i => Number.isFinite(i.paid) && i.paid > 0 ? i.paid : (Number.isFinite(i.parts) && Number.isFinite(i.labor) ? i.parts + i.labor : NaN);
 function countable(i){
-  return isObj(i) && i.verified === true && DATA.invoiceSources.includes(i.source) && hasOwn(DATA.jobs, i.job) && hasOwn(DATA.carTypes, i.carType) &&
-    Number.isFinite(i.parts) && Number.isFinite(i.labor) && i.parts >= 0 && i.labor >= 0 && i.parts + i.labor > 0 && /^\d{5}$/.test(String(i.zip));
+  if (!isObj(i)) return false;
+  const total = invTotal(i), okOpt = v => v === undefined || (Number.isFinite(v) && v >= 0);
+  return i.verified === true && DATA.invoiceSources.includes(i.source) && hasOwn(DATA.jobs, i.job) && hasOwn(DATA.carTypes, i.carType) &&
+    Number.isFinite(total) && total > 0 && okOpt(i.parts) && okOpt(i.labor) && /^\d{5}$/.test(String(i.zip));
 }
 const pctile = (sorted, p) => { const x = (sorted.length - 1) * p, lo = Math.floor(x), hi = Math.ceil(x); return sorted[lo] + (sorted[hi] - sorted[lo]) * (x - lo); };
 const quart = a => { const v = [...a].sort((x, y) => x - y); return [pctile(v, 0.25), pctile(v, 0.5), pctile(v, 0.75)]; };
 function invoiceStats(key, carType, invs = DATA.invoices){
   const rows = invs.filter(i => countable(i) && i.job === key && i.carType === carType && isLocal(String(i.zip)));
   if (!rows.length) return { n: 0 };
-  return { n: rows.length, parts: quart(rows.map(i => i.parts)), labor: quart(rows.map(i => i.labor)), total: quart(rows.map(i => i.parts + i.labor)) };
+  // Receipts logged in the app give the total paid. Parts and labor ranges need 5+ records that state them; otherwise [0,0,0] (no parts flag).
+  const pr = rows.filter(i => Number.isFinite(i.parts)), lb = rows.filter(i => Number.isFinite(i.labor));
+  return { n: rows.length, parts: pr.length >= R.someN ? quart(pr.map(i => i.parts)) : [0, 0, 0], labor: lb.length >= R.someN ? quart(lb.map(i => i.labor)) : [0, 0, 0], total: quart(rows.map(invTotal)) };
 }
 function laborRateNow(invs = DATA.invoices){
   const rates = invs.filter(i => countable(i) && Number.isFinite(i.hours) && i.hours > 0 && i.labor > 0 && isLocal(String(i.zip))).map(i => i.labor / i.hours);
@@ -490,7 +625,7 @@ function checkQuote(lines, car, zip, invs = DATA.invoices){
   const keys = sc.filter(s => s.kind === "job").map(s => s.key);
   // No nearby-shop list when nothing was scored or the ZIP is outside the pilot area.
   const shops = (!local || !sc.length) ? [] : DATA.shops
-    .filter(sh => sh.jobs === "all" || keys.every(k => sh.jobs.includes(k)))
+    .filter(sh => Number.isFinite(sh.priceIndex) && (sh.jobs === "all" || (Array.isArray(sh.jobs) && keys.every(k => sh.jobs.includes(k)))))
     .map(sh => {
       const est = sc.reduce((a, s) => a + (s.kind === "job" ? s.range[1] * sh.priceIndex : s.range[1]), 0);
       return { ...sh, est, save: scoredTotal - est };
@@ -537,13 +672,21 @@ const okHistory = h => isObj(h) && isObj(h.car) && Number.isFinite(h.id) && Numb
 const okInvoice = i => isObj(i) && typeof i.shop === "string" && Number.isFinite(i.amount) && typeof i.status === "string";
 const okBeen = b => isObj(b) && typeof b.name === "string" && Number.isFinite(b.score);
 const okSaved = x => typeof x === "string";
+const okMe = m => isObj(m) && /^[a-f0-9]{16}$/.test(m.id) && typeof m.name === "string" && m.name.length > 0 && /^[A-HJ-NP-Z2-9]{6}$/.test(m.code);
+function loadObj(k, ok){
+  try { const v = JSON.parse(localStorage.getItem(k)); if (v === null) return null; if (ok(v)) return v; localStorage.removeItem(k); }
+  catch (e) { try { localStorage.removeItem(k); } catch (_) {} }
+  return null;
+}
 
 /* =============================== STATE ================================ */
 const S = { screen: "home", car: { year: "", make: "", model: "", type: "midsize" }, zip: "", lines: [], photo: null,
   result: null, errors: {}, history: load("ww_history", okHistory), invoices: load("ww_invoices", okInvoice), been: load("ww_been", okBeen), saved: load("ww_saved", okSaved),
   carSample: false, invResult: null,
   shopView: "map", filters: [], sel: null, shopId: null, shopBack: "shops", invShop: "", invBack: "verdict", rate: {},
-  vb: { x: 0, y: 0, w: 400, h: 391 }, lastRating: null };
+  vb: { x: 0, y: 0, w: 400, h: 391 }, lastRating: null,
+  me: loadObj("ww_me", okMe), pendingAdd: "", inv: null, rev: { pass: "" },
+  net: { users: [], friendships: [], ratings: [], verifications: [], invoices: [], d: null, at: 0, loaded: false, error: false } };
 const $c = document.getElementById("content"), $n = document.getElementById("nav"), $t = document.getElementById("tabs");
 
 const ICON = {
@@ -556,8 +699,184 @@ const ICON = {
   minus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>',
   x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   tick: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  mark: '<svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 14a10 10 0 0 1 20 0" stroke="#163D2E" stroke-width="3.2"/><path d="M12 14l-4.5-4.5" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></svg>'
+  mark: '<svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 14a10 10 0 0 1 20 0" stroke="#163D2E" stroke-width="3.2"/><path d="M12 14l-4.5-4.5" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  people: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.6a3.2 3.2 0 0 1 0 5.8M18 14.4c1.9.7 3.2 2.5 3.2 5.1"/></svg>'
 };
+
+/* ====================== SOCIAL: profiles, friends, ratings ====================== */
+// No passwords: a profile is a random id kept on this phone, plus a short friend code. Everything is
+// stored as append-only records in the shared database; the app works out the current state from them.
+// "Friends only" is enforced here in the app, not on the server (fine for a class demo, not real privacy).
+const API = "/api/data";
+async function fetchT(url, opts, ms = 8000){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: ctl.signal, cache: "no-store" }); } finally { clearTimeout(t); }
+}
+async function apiGet(c, extra = ""){
+  const r = await fetchT(`${API}?c=${c}${extra}`);
+  if (!r.ok) throw Object.assign(new Error("read failed"), { status: r.status });
+  return r.json();
+}
+async function apiPost(c, item){
+  const r = await fetchT(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ c, item }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || "request failed"), { status: r.status });
+  return j;
+}
+const hexRand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, "0")).join("");
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+const cleanCode = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+function sendError(e){
+  const s = e && e.status;
+  return s === 409 ? "That code is already taken. Try again." : s === 401 ? "Wrong passcode." : s === 503 ? "The server isn’t set up for this yet (see SETUP.md)." :
+    s === 413 ? "That photo is too large." : s === 400 ? "The server didn’t accept that. Check the details and try again." : "Couldn’t reach the server. Check your connection and try again.";
+}
+
+const AV_COLORS = ["#2C7A50", "#B26B0E", "#3B82C4", "#B3311E", "#7A5AA8", "#1F7A7A", "#B25A8A", "#5E6762"];
+const initial = n => (String(n || "?").trim()[0] || "?").toUpperCase();
+const avatarHTML = (u, size = 36) => `<span class="avl" style="width:${size}px;height:${size}px;background:${AV_COLORS[((u && u.color) || 0) % AV_COLORS.length]};font-size:${Math.round(size * 0.42)}px">${esc(initial(u && u.name))}</span>`;
+const placeLine = sh => [sh.addr, sh.city].filter(Boolean).join(", ") || "Address not listed";
+function ago(iso){
+  const t = Date.parse(iso); if (!Number.isFinite(t)) return "";
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60); if (h < 24) return h + " h ago";
+  return Math.round(h / 24) + " d ago";
+}
+
+// Current state worked out from the stored records. Only verified ratings count, and only the latest
+// verified rating per person and shop.
+function rebuildNet(){
+  const n = S.net, d = {}; n.mut = (n.mut || 0) + 1; // counts changes, so loadNet can tell its answer went stale mid-flight
+  d.users = new Map(n.users.filter(u => isObj(u) && typeof u.id === "string").map(u => [u.id, u]));
+  d.vmap = new Map(); n.verifications.forEach(v => { if (isObj(v)) d.vmap.set(v.reviewId, v.ok === true); });
+  d.verifiedAll = n.ratings.filter(r => isObj(r) && d.vmap.get(r.id) === true && Number.isFinite(r.score) && typeof r.shopId === "string" && typeof r.userId === "string");
+  const latest = new Map(); d.verifiedAll.forEach(r => latest.set(r.userId + "|" + r.shopId, r));
+  d.reviews = [...latest.values()].sort((a, b) => String(b._at || b.date).localeCompare(String(a._at || a.date)));
+  const state = new Map(); n.friendships.forEach(f => { if (isObj(f) && f.a && f.b) state.set([f.a, f.b].sort().join("|"), f.on !== false); });
+  d.friends = new Set();
+  if (S.me) state.forEach((on, k) => { const [x, y] = k.split("|"); if (on && (x === S.me.id || y === S.me.id)) d.friends.add(x === S.me.id ? y : x); });
+  d.shop = new Map(); d.reviews.forEach(r => { const a = d.shop.get(r.shopId) || { n: 0, sum: 0 }; a.n++; a.sum += r.score; d.shop.set(r.shopId, a); });
+  S.net.d = d;
+}
+function syncInvoices(){
+  const okInv = new Set(S.net.d.verifiedAll.map(r => r.invoiceId)), seen = new Set(), list = [];
+  for (const i of S.net.invoices) { if (!isObj(i) || seen.has(i.id)) continue; seen.add(i.id); list.push({ ...i, verified: okInv.has(i.id) }); }
+  DATA.invoices = list.filter(countable);
+}
+function shopStats(id){
+  const a = S.net.d && S.net.d.shop.get(id);
+  return a ? { n: a.n, avg: Math.round(a.sum / a.n * 10) / 10 } : { n: 0, avg: null };
+}
+const friendReviews = id => S.net.d.reviews.filter(r => r.shopId === id && S.net.d.friends.has(r.userId));
+const friendFeed = () => S.net.d.reviews.filter(r => S.net.d.friends.has(r.userId) && S.net.d.users.has(r.userId) && DATA.shops.some(s => s.id === r.shopId));
+const invStatus = i => { if (!i.reviewId) return "local"; const v = S.net.d && S.net.d.vmap.get(i.reviewId); return v === true ? "verified" : v === false ? "rejected" : "pending"; };
+const invStatusLabel = i => ({ verified: "Verified", rejected: "Not verified", pending: "In review", local: "Saved on this phone only" })[invStatus(i)];
+
+async function loadNet(force, retry = 0){
+  if (!force && Date.now() - S.net.at < 15000) return;
+  S.net.at = Date.now();
+  const names = ["users", "friendships", "ratings", "verifications", "invoices"], m0 = S.net.mut;
+  const res = await Promise.allSettled(names.map(c => apiGet(c)));
+  // Something changed here while the request was out (a new friend, a verification). Its answer may predate that, so ask again.
+  if (S.net.mut !== m0 && retry < 2) return loadNet(true, retry + 1);
+  const before = names.map(c => (S.net[c] || []).length).join("|");
+  let okCount = 0;
+  res.forEach((r, i) => { if (r.status === "fulfilled" && Array.isArray(r.value.items)) { S.net[names[i]] = r.value.items.filter(isObj); okCount++; } });
+  S.net.error = okCount === 0;
+  const first = !S.net.loaded; S.net.loaded = true;
+  rebuildNet(); syncInvoices();
+  const changed = before !== names.map(c => (S.net[c] || []).length).join("|");
+  const ae = document.activeElement;
+  if ((first || changed) && ["home", "shops", "shop", "friends", "reviewer"].includes(S.screen) && !(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))) render();
+}
+
+async function createProfile(name){
+  name = String(name || "").trim().slice(0, 30);
+  if (!name) throw Object.assign(new Error("Enter your name."), { local: true });
+  for (let tries = 0; tries < 5; tries++) {
+    const me = { id: hexRand(8), name, code: newCode(), color: crypto.getRandomValues(new Uint8Array(1))[0] % 8 };
+    try { await apiPost("users", me); } catch (e) { if (e.status === 409) continue; throw e; }
+    S.me = me; save("ww_me", me); S.net.users.push({ ...me }); rebuildNet(); return me;
+  }
+  throw Object.assign(new Error("code"), { status: 409 });
+}
+async function addFriendByCode(code){
+  code = cleanCode(code);
+  if (!S.me) throw Object.assign(new Error("Make your profile first."), { local: true });
+  if (!CODE_RE.test(code)) throw Object.assign(new Error("A friend code is 6 letters and numbers."), { local: true });
+  await loadNet(true);
+  const u = [...S.net.users].reverse().find(x => x.code === code);
+  if (!u) throw Object.assign(new Error("No one has that code. Check it and try again."), { local: true });
+  if (u.id === S.me.id) throw Object.assign(new Error("That’s your own code."), { local: true });
+  if (S.net.d.friends.has(u.id)) throw Object.assign(new Error(`You and ${u.name} are already friends.`), { local: true });
+  await apiPost("friendships", { a: S.me.id, b: u.id, on: true });
+  S.net.friendships.push({ a: S.me.id, b: u.id, on: true, _at: new Date().toISOString() }); rebuildNet();
+  return u;
+}
+async function removeFriend(id){
+  await apiPost("friendships", { a: S.me.id, b: id, on: false });
+  S.net.friendships.push({ a: S.me.id, b: id, on: false, _at: new Date().toISOString() }); rebuildNet();
+}
+async function restoreProfile(key){
+  key = String(key || "").trim().toLowerCase();
+  if (!/^[a-f0-9]{16}$/.test(key)) throw Object.assign(new Error("A recovery key is 16 letters and numbers."), { local: true });
+  await loadNet(true);
+  const u = S.net.users.find(x => x.id === key);
+  if (!u) throw Object.assign(new Error("No profile has that key."), { local: true });
+  S.me = { id: u.id, name: u.name, code: u.code, color: u.color || 0 }; save("ww_me", S.me); rebuildNet(); return S.me;
+}
+
+// The "liked it" answer sets a score band; an optional "better or worse than a shop you rated" nudges it inside the band.
+const LIKED = { loved: { label: "Loved it", lo: 8, hi: 10, mid: 9.2 }, fine: { label: "It was fine", lo: 5, hi: 7.9, mid: 6.5 }, notgreat: { label: "Not great", lo: 1, hi: 4.9, mid: 3.5 } };
+function reviewScore(liked, cmp){
+  const b = LIKED[liked]; if (!b) return null;
+  let s = b.mid;
+  if (cmp && Number.isFinite(cmp.score)) s = cmp.better ? Math.max(s, Math.min(b.hi, cmp.score + 0.3)) : Math.min(s, Math.max(b.lo, cmp.score - 0.3));
+  return Math.round(s * 10) / 10;
+}
+
+let toastTimer;
+function toast(msg){
+  let el = document.getElementById("toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.getElementById("phone").appendChild(el); }
+  el.textContent = msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+// Shrink a receipt photo to a small JPEG (the server keeps one per invoice for 90 days, max 160 KB).
+function compressPhoto(file){
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      for (const side of [900, 700, 500, 350]) {
+        const s = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.naturalWidth * s)); cv.height = Math.max(1, Math.round(img.naturalHeight * s));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        for (const q of [0.7, 0.55, 0.4]) { const out = cv.toDataURL("image/jpeg", q); if (out.length <= 150000) return resolve(out); }
+      }
+      resolve(null);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("photo")); };
+    img.src = url;
+  });
+}
+function pendingReviews(){
+  const d = S.net.d, byInv = new Map(S.net.invoices.filter(isObj).map(i => [i.id, i])), seen = new Set(), out = [];
+  for (const r of S.net.ratings) {
+    if (!isObj(r) || d.vmap.has(r.id) || seen.has(r.id)) continue; seen.add(r.id);
+    out.push({ r, inv: byInv.get(r.invoiceId) || null, user: d.users.get(r.userId) || null, shop: DATA.shops.find(s => s.id === r.shopId) || null });
+  }
+  return out.reverse();
+}
+
+// An invite link looks like /?add=ABC234. Remember the code, then tidy the address bar.
+(function(){
+  const m = /[?&]add=([A-Za-z0-9]{6})(?:&|$)/.exec(location.search);
+  if (m && CODE_RE.test(m[1].toUpperCase())) { S.pendingAdd = m[1].toUpperCase(); try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+})();
+rebuildNet(); syncInvoices();
+
 
 /* ============================== GAUGE ================================= */
 // One gauge drawing used by the opening animation, the home card, the checking screen and the verdict.
@@ -571,7 +890,9 @@ function gaugeSVG({ needleClass = "needle", rot = 45, onGreen = true, active = "
 }
 
 /* ============================== CHROME ================================ */
-function go(screen){ S.screen = screen; S.errors = {}; $c.className = "content"; document.getElementById("phone").classList.toggle("greenbar", screen === "checking"); render(); $c.scrollTop = 0; }
+function go(screen){ S.screen = screen; S.errors = {}; if (["home", "shops", "shop", "friends", "reviewer"].includes(screen)) loadNet(); $c.className = "content"; document.getElementById("phone").classList.toggle("greenbar", screen === "checking"); render(); $c.scrollTop = 0;
+  // Ease the new screen in; drop the class afterwards so in-place redraws (filters, saving) don't replay it.
+  $c.classList.remove("enter"); void $c.offsetWidth; $c.classList.add("enter"); clearTimeout(go.t); go.t = setTimeout(() => $c.classList.remove("enter"), 300); }
 function header(title, back){
   $n.className = "top";
   $n.innerHTML = `<button class="iconbtn" onclick="go('${back}')" aria-label="Back">${ICON.back}</button><span class="ttl">${title}</span><span></span>`;
@@ -582,20 +903,24 @@ function tabs(active){
   $c.classList.add("has-tabs");
   $t.className = "tabs";
   const b = (k, ic, l) => `<button onclick="go('${k}')" ${active === k ? 'aria-current="page"' : ""} aria-label="${l}">${ic}<span>${l}</span></button>`;
-  $t.innerHTML = b("home", ICON.check, "Check") + b("shops", ICON.pin, "Shops") + b("history", ICON.hist, "History");
+  $t.innerHTML = b("home", ICON.check, "Check") + b("shops", ICON.pin, "Shops") + b("friends", ICON.people, "Friends") + b("history", ICON.hist, "History");
 }
 const steps3 = n => `<div class="steps3">${["Car", "Quote", "Verdict"].map((l, i) => `<div class="${i < n ? "on" : ""}">${l}</div>`).join("")}</div>`;
 const vtag = v => `<span class="vt ${v}">${WORD[v]}</span>`;
-const badge = (v, lg) => `<span class="badge ${lg ? "lg" : ""}" style="background:${scoreColor(v)}">${v.toFixed(1)}</span>`;
+const badge = (v, lg) => `<span class="badge ${lg ? "lg" : ""}" style="background:${scoreColor(v)}">${v == null ? "–" : v.toFixed(1)}</span>`;
 function clearErr(k){ delete S.errors[k]; const el = document.getElementById("err-" + k); if (el) el.innerHTML = ""; }
 function showErr(k, m){ S.errors[k] = m; const el = document.getElementById("err-" + k); if (el) { el.innerHTML = `<p class="err">${m}</p>`; if (el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); } }
 
 /* =============================== HOME ================================= */
 function renderHome(){
   noHeader(); tabs("home");
-  const top = [...DATA.shops].sort((a, b) => shopScore(b) - shopScore(a)).slice(0, 6);
+  const rated = DATA.shops.filter(sh => shopScore(sh) !== null).sort((a, b) => shopScore(b) - shopScore(a)).slice(0, 6);
+  const top = rated.length ? rated : [...DATA.shops].sort((a, b) => dist(a) - dist(b)).slice(0, 6);
   const recent = S.history.slice(0, 3);
-  const pending = S.invoices.filter(i => i.status === "pending").length;
+  const pending = S.invoices.filter(i => invStatus(i) === "pending").length;
+  const feed = friendFeed().slice(0, 2);
+  const saved = S.saved.map(id => DATA.shops.find(s => s.id === id)).filter(Boolean).slice(0, 3);
+  const inviter = S.pendingAdd ? [...S.net.users].reverse().find(u => u.code === S.pendingAdd) : null;
   $c.innerHTML = `<div class="pad">
     <div class="home-top"><span class="wordmark">${ICON.mark}wrenchwise</span>${DATA.isSample ? `<span class="tag">Sample prices</span>` : ""}</div>
     <section class="hero" id="hero">
@@ -603,9 +928,12 @@ function renderHome(){
       <p>We compare every line with what people near you actually paid for the same job.</p>
       <button class="btn btn-light" onclick="startCheck()">${ICON.cam}Check a quote</button>
     </section>
-    <div class="sec"><h3>Top shops near you</h3><button class="link" onclick="go('shops')">See map</button></div>
-    <div class="hscroll">${top.map(sh => `<button class="mini" onclick="openShop('${sh.id}','home')">${badge(shopScore(sh))}<strong>${sh.name}</strong><span class="muted">${sh.area}, ${dist(sh).toFixed(1)} mi</span></button>`).join("")}</div>
-    ${pending ? `<div class="row" style="cursor:default"><span class="grow"><strong>${pending} invoice${pending > 1 ? "s" : ""} in review</strong><div class="muted">Your next check is free once one is verified.</div></span></div>` : ""}
+    ${S.pendingAdd ? `<button class="row" onclick="go('friends')">${inviter ? avatarHTML(inviter, 40) : ""}<span class="grow"><strong>${inviter ? esc(inviter.name) + " invited you" : "You have a friend invite"}</strong><div class="muted">Tap to add them as a friend.</div></span></button>` : ""}
+    <div class="sec"><h3>${rated.length ? "Top rated near you" : "Shops near you"}</h3><button class="link" onclick="go('shops')">See map</button></div>
+    <div class="hscroll">${top.map(sh => `<button class="mini" onclick="openShop('${sh.id}','home')">${badge(shopScore(sh))}<strong>${esc(sh.name)}</strong><span class="muted">${esc(sh.city || "Greater Boston")}, ${dist(sh).toFixed(1)} mi</span></button>`).join("")}</div>
+    ${feed.length ? `<div class="sec"><h3>From your friends</h3><button class="link" onclick="go('friends')">All activity</button></div>${feed.map(activityRow).join("")}` : ""}
+    ${pending ? `<div class="row" style="cursor:default"><span class="grow"><strong>${pending} repair${pending > 1 ? "s" : ""} in review</strong><div class="muted">Your rating shows to friends once the receipt is checked.</div></span></div>` : ""}
+    ${saved.length ? `<div class="sec" style="margin-top:8px"><h3>Your saved shops</h3><button class="link" onclick="S.filters=['saved'];go('shops')">See all</button></div>${saved.map(sh => `<button class="row" onclick="openShop('${sh.id}','home')">${badge(shopScore(sh))}<span class="grow"><strong>${esc(sh.name)}</strong><div class="muted">${esc(placeLine(sh))}</div></span></button>`).join("")}` : ""}
     ${recent.length ? `<div class="sec" style="margin-top:20px"><h3>Recent checks</h3></div>${recent.map(historyRow).join("")}` : ""}
     <div style="text-align:center;margin-top:18px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="replaySplash()">Replay opening animation</button></div>
   </div>`;
@@ -751,8 +1079,8 @@ function renderVerdict(){
       ${l.kind === "unmatched" || l.kind === "unscored" ? `<p class="muted" style="margin:10px 0 0">${l.note || "This line doesn’t match a standard job, so it isn’t scored. Ask the shop what it covers."}</p>` :
         `${rangeBar(l)}<ul class="reasons">${l.reasons.map(x => `<li>${x}</li>`).join("")}</ul><div class="conf">${confText(l)}</div>`}</div>`).join("")}
     ${r.shops.length ? `<div class="sec" style="margin-top:24px"><h3>Shops nearby that charged less</h3></div>${r.shops.map(s => `<button class="row" onclick="openShop('${s.id}','verdict')">${badge(shopScore(s))}
-      <span class="grow"><strong>${s.name}</strong><div class="muted">${s.area}, ${dist(s).toFixed(1)} mi, about ${money(s.est)}</div></span><span class="save">${money(s.save)}<small>less</small></span></button>`).join("")}
-      <p class="muted" style="margin:6px 0 0">Shops can’t pay to change a verdict.</p>` : ""}
+      <span class="grow"><strong>${esc(s.name)}</strong><div class="muted">${esc(s.city || "Greater Boston")}, ${dist(s).toFixed(1)} mi, about ${money(s.est)}</div></span><span class="save">${money(s.save)}<small>less</small></span></button>`).join("")}
+      <p class="muted" style="margin:6px 0 0">Shops can’t pay to change a verdict.</p>` : (r.local && r.verdict !== "unknown" ? `<p class="muted" style="margin:20px 0 0">Cheaper nearby shops show up here once people log what they paid. Shops can’t pay to change a verdict.</p>` : "")}
     ${r.verdict === "high" || r.verdict === "very" ? `<div class="sec" style="margin-top:24px"><h3>What to say to the shop</h3></div><div class="script"><p id="script">${esc(script(r))}</p><button class="small-btn" onclick="copyScript(this)">Copy</button></div>` : `<div style="height:24px"></div>`}
     <button class="btn btn-primary" onclick="openInvoice('','verdict')">Log the repair</button>
     <button class="btn btn-ghost" onclick="startCheck()">Check another quote</button>
@@ -768,45 +1096,83 @@ function copyScript(btn){
 function openResult(id){ S.result = S.history.find(h => h.id === id); if (S.result) go("verdict"); }
 
 /* ============================ LOG A REPAIR ============================ */
-const V = { yes: 1, mostly: 0.6, no: 0.2 };
-const QS = [["match", "Did the final price match the quote?"], ["work", "Was the work done right?"], ["explain", "Did they explain things clearly?"]];
-// Only a repair logged from a verdict is tied to that check's car and quote; from a shop page it stands alone.
-function openInvoice(shopId, back){ S.invShop = shopId || ""; S.invBack = back || "verdict"; S.invResult = S.invBack === "verdict" ? S.result : null; S.rate = {}; go("invoice"); }
+// Logging a repair does three things: it sends the receipt photo and the price (shared price data), and it
+// saves your rating. Nothing counts, and no friend sees the rating, until the reviewer verifies the receipt.
+function openInvoice(shopId, back){
+  S.invShop = shopId || ""; S.invBack = back || "verdict"; S.invResult = S.invBack === "verdict" ? S.result : null;
+  const firstJob = S.invResult && S.invResult.lines ? S.invResult.lines.find(l => l.kind === "job") : null;
+  S.inv = { shopId: S.invShop, job: firstJob ? firstJob.key : "", liked: "", cmpShop: "", cmpBetter: true, photo: null, busy: false, ids: { inv: "inv-" + hexRand(6), rev: "rev-" + hexRand(6) } };
+  go("invoice");
+}
+const ratedShops = () => beenList().filter(b => DATA.shops.some(s => s.id === b.shopId));
 function renderInvoice(){
   header("Log the repair", S.invBack); tabs(null);
-  const shops = [...DATA.shops].sort((a, b) => a.name.localeCompare(b.name));
+  const shops = [...DATA.shops].sort((a, b) => a.name.localeCompare(b.name)), I = S.inv;
+  const cmp = ratedShops().filter(b => b.shopId !== I.shopId);
+  const keep = ["inv-amt", "inv-note", "inv-name"].map(id => [id, (document.getElementById(id) || {}).value]); // survive a redraw
   $c.innerHTML = `<div class="pad">
-    <h2>How did it go?</h2><p class="sub">Your invoice helps the next person nearby, and once it’s verified your next check is free.</p>
-    <label class="fld"><span>Shop</span><select onchange="S.invShop=this.value;clearErr('inv');document.getElementById('other').hidden=this.value!=='other'">
-      <option value="">Choose a shop</option>${shops.map(sh => `<option value="${sh.id}" ${S.invShop === sh.id ? "selected" : ""}>${esc(sh.name)}</option>`).join("")}
-      <option value="other">Another shop</option></select></label>
-    <label class="fld" id="other" hidden><span>Shop name</span><input id="inv-other" oninput="clearErr('inv')"></label>
+    <h2>How did it go?</h2><p class="sub">Your rating helps friends and the next person nearby. It counts once we’ve checked the receipt.</p>
+    ${S.me ? "" : `<label class="fld"><span>Your name (friends see it)</span><input id="inv-name" maxlength="30" autocomplete="given-name"></label>`}
+    <label class="fld"><span>Shop</span><select id="inv-shop" onchange="S.inv.shopId=this.value;clearErr('inv');renderInvoice()">
+      <option value="">Choose a shop</option>${shops.map(sh => `<option value="${sh.id}" ${I.shopId === sh.id ? "selected" : ""}>${esc(sh.name)}${sh.city ? ", " + esc(sh.city) : ""}</option>`).join("")}</select></label>
+    <label class="fld"><span>What was fixed?</span><select id="inv-job" onchange="S.inv.job=this.value">
+      <option value="">Something else</option>${Object.entries(DATA.jobs).map(([k, j]) => `<option value="${k}" ${I.job === k ? "selected" : ""}>${esc(j.name)}</option>`).join("")}</select></label>
     <label class="fld"><span>Total you paid ($)</span><input id="inv-amt" inputmode="decimal" oninput="clearErr('inv')"></label>
-    <label class="drop" style="margin-bottom:22px"><input type="file" accept="image/*" hidden onchange="this.closest('label').querySelector('strong').textContent='Invoice photo added'"><span class="ic">${ICON.cam}</span><span><strong>Add the invoice photo</strong><div class="muted">We use it to verify the price</div></span></label>
-    ${QS.map(([k, q]) => `<div class="q"><p>${q}</p><div class="opts">${["yes", "mostly", "no"].map(o =>
-      `<button aria-pressed="${S.rate[k] === o}" onclick="setRate('${k}','${o}',this)">${o[0].toUpperCase() + o.slice(1)}</button>`).join("")}</div></div>`).join("")}
+    <label class="drop" style="margin-bottom:22px"><input type="file" accept="image/*" hidden onchange="pickReceipt(this)">${I.photo ? `<img src="${I.photo}" alt="Your receipt">` : `<span class="ic">${ICON.cam}</span>`}<span><strong id="rc-title">${I.photo ? "Receipt added" : "Add the receipt photo"}</strong><div class="muted">So we can check the price. Cover your name and plate. Only the reviewer can open it.</div></span></label>
+    <div class="q"><p>How was it?</p><div class="opts">${Object.entries(LIKED).map(([k, v]) => `<button aria-pressed="${I.liked === k}" onclick="setLiked('${k}')">${v.label}</button>`).join("")}</div></div>
+    ${cmp.length ? `<div class="q"><p>Compared with a shop you rated <span class="muted" style="font-weight:400">(optional)</span></p>
+      <label class="fld" style="margin-bottom:8px"><select onchange="S.inv.cmpShop=this.value;renderInvoice()"><option value="">Skip</option>${cmp.map(b => `<option value="${b.shopId}" ${I.cmpShop === b.shopId ? "selected" : ""}>${esc(b.name)} (${b.score.toFixed(1)})</option>`).join("")}</select></label>
+      ${I.cmpShop ? `<div class="opts" style="grid-template-columns:1fr 1fr"><button aria-pressed="${I.cmpBetter}" onclick="S.inv.cmpBetter=true;renderInvoice()">Better</button><button aria-pressed="${!I.cmpBetter}" onclick="S.inv.cmpBetter=false;renderInvoice()">Worse</button></div>` : ""}</div>` : ""}
+    <label class="fld"><span>One line for friends (optional)</span><input id="inv-note" maxlength="140" placeholder="Explained everything, no surprises"></label>
     <div id="err-inv"></div>
-    <button class="btn btn-primary" onclick="submitInvoice()">Send for review</button>
+    <button class="btn btn-primary" id="inv-send" onclick="submitInvoice()">Send for review</button>
   </div>`;
+  keep.forEach(([id, v]) => { const el = document.getElementById(id); if (el && v) el.value = v; });
 }
-function setRate(k, o, btn){ S.rate[k] = o; clearErr("inv"); btn.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === btn)); }
-function submitInvoice(){
-  const shop = DATA.shops.find(sh => sh.id === S.invShop);
-  const name = shop ? shop.name : (document.getElementById("inv-other")?.value || "").trim();
-  const amt = num(document.getElementById("inv-amt").value);
-  if (!name) return showErr("inv", "Choose the shop you went to.");
+function setLiked(k){ S.inv.liked = k; clearErr("inv"); document.querySelectorAll(".opts")[0].querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", Object.keys(LIKED)[i] === k)); }
+async function pickReceipt(inp){
+  const f = inp.files && inp.files[0]; if (!f) return;
+  try {
+    const p = await compressPhoto(f);
+    if (!p) return showErr("inv", "That photo is too detailed to send. Try a smaller one.");
+    S.inv.photo = p; renderInvoice();
+  } catch (e) { showErr("inv", "Couldn’t read that photo."); }
+}
+async function submitInvoice(){
+  const I = S.inv; if (I.busy) return;
+  const shop = DATA.shops.find(sh => sh.id === I.shopId);
+  const amt = num(document.getElementById("inv-amt").value), note = (document.getElementById("inv-note").value || "").trim().slice(0, 140);
+  const nameEl = document.getElementById("inv-name"), name = nameEl ? nameEl.value.trim() : "";
+  if (!shop) return showErr("inv", "Choose the shop you went to.");
   if (!(amt > 0)) return showErr("inv", "Enter the amount you paid as a positive number.");
   if (amt > R.maxMoney) return showErr("inv", "That amount looks too large. Check it for a typo.");
-  if (QS.some(([k]) => !S.rate[k])) return showErr("inv", "Answer all three questions.");
-  let price = V[S.rate.match];
-  const r = S.invResult;
-  if (r && r.totals && r.verdict !== "unknown") { const [p25, , p75] = r.totals; price = ((amt <= p75 ? 1 : amt <= p75 + (p75 - p25) ? 0.6 : 0.3) + price) / 2; }
-  const score = Math.round(100 * (0.5 * price + 0.3 * V[S.rate.work] + 0.2 * V[S.rate.explain])) / 10;
-  S.invoices.unshift({ id: Date.now(), shop: name, amount: amt, car: r ? r.car : null, status: "pending", date: new Date().toISOString() });
-  S.been = S.been.filter(b => !(shop && b.shopId === shop.id));
-  S.been.unshift({ shopId: shop ? shop.id : null, name, score, date: new Date().toISOString() });
-  save("ww_invoices", S.invoices); save("ww_been", S.been);
-  S.lastRating = { name, score }; go("invoiceDone");
+  if (!I.liked) return showErr("inv", "Tell us how it was.");
+  if (!S.me && !name) return showErr("inv", "Enter your name so friends know it’s you.");
+  const cmpRating = I.cmpShop ? myRating(I.cmpShop) : null;
+  const score = reviewScore(I.liked, cmpRating ? { score: cmpRating.score, better: I.cmpBetter } : null);
+  const r = S.invResult, car = r ? r.car : null;
+  const btn = document.getElementById("inv-send"); I.busy = true; btn.textContent = "Sending…"; clearErr("inv");
+  try {
+    if (!S.me) await createProfile(name);
+    if (I.photo) await apiPost("receipts", { invoiceId: I.ids.inv, photo: I.photo });
+    const zip = (r && r.zip) || (/^\d{5}$/.test(shop.zip || "") ? shop.zip : /^\d{5}$/.test(S.zip) ? S.zip : "");
+    const invoice = { id: I.ids.inv, userId: S.me.id, shopId: shop.id, paid: amt, date: new Date().toISOString(), zip, carType: car ? car.type : S.car.type };
+    if (I.job) invoice.job = I.job;
+    if (car) { invoice.year = String(car.year || ""); invoice.make = car.make || ""; invoice.model = car.model || ""; }
+    await apiPost("invoices", invoice);
+    const rating = { id: I.ids.rev, userId: S.me.id, shopId: shop.id, invoiceId: I.ids.inv, liked: I.liked, score, note, date: new Date().toISOString() };
+    if (cmpRating) { rating.compareShopId = I.cmpShop; rating.better = I.cmpBetter; }
+    await apiPost("ratings", rating);
+    S.net.invoices.push({ ...invoice, source: "receipt", verified: false }); S.net.ratings.push(rating); rebuildNet();
+    S.invoices.unshift({ id: Date.now(), reviewId: I.ids.rev, shop: shop.name, amount: amt, car, status: "pending", date: new Date().toISOString() });
+    S.been = S.been.filter(b => !(b.shopId === shop.id && b.uid === S.me.id));
+    S.been.unshift({ shopId: shop.id, uid: S.me.id, name: shop.name, score, date: new Date().toISOString() });
+    save("ww_invoices", S.invoices); save("ww_been", S.been);
+    S.lastRating = { name: shop.name, score }; go("invoiceDone");
+  } catch (e) {
+    I.busy = false; const b2 = document.getElementById("inv-send"); if (b2) b2.textContent = "Send for review";
+    showErr("inv", e && e.local ? esc(e.message) : sendError(e));
+  }
 }
 function renderInvoiceDone(){
   noHeader(); tabs(null);
@@ -814,8 +1180,9 @@ function renderInvoiceDone(){
   $c.innerHTML = `<div class="pad" style="padding-top:70px;text-align:center">
     <div style="margin-bottom:22px">${badge(lr.score, true)}</div>
     <h2>You gave ${esc(lr.name)} a ${lr.score.toFixed(1)}</h2>
-    <p class="sub" style="margin:8px auto 26px">After we verify the invoice, your rating counts toward the shop’s score and your next check is free.</p>
-    <button class="btn btn-primary" onclick="go('shops')">See shops near you</button>
+    <p class="sub" style="margin:8px auto 26px">Friends see it once we’ve checked the receipt, and it joins the shop’s score.</p>
+    <button class="btn btn-primary" onclick="go('friends')">Invite a friend</button>
+    <button class="btn btn-ghost" onclick="go('shops')">See shops near you</button>
     <button class="btn btn-ghost" onclick="go('home')">Done</button></div>`;
 }
 
@@ -824,21 +1191,48 @@ function renderHistory(){
   noHeader(); tabs("history");
   $c.innerHTML = `<div class="pad"><h2 style="margin:14px 0 16px">History</h2>
     ${S.history.length ? S.history.map(historyRow).join("") : `<div class="empty">Quotes you check show up here.<div style="margin-top:12px"><button class="link" onclick="startCheck()">Check a quote</button></div></div>`}
-    ${S.invoices.length ? `<div class="sec" style="margin-top:22px"><h3>Repairs you logged</h3></div>${S.invoices.map(i => `<div class="row" style="cursor:default"><span class="grow"><strong>${esc(i.shop)}</strong><div class="muted">${money(i.amount)}${i.car ? `, ${esc(carName(i.car))}` : ""}</div></span><span class="vt unknown">${i.status === "pending" ? "In review" : "Verified"}</span></div>`).join("")}` : ""}
+    ${S.invoices.length ? `<div class="sec" style="margin-top:22px"><h3>Repairs you logged</h3></div>${S.invoices.map(i => `<div class="row" style="cursor:default"><span class="grow"><strong>${esc(i.shop)}</strong><div class="muted">${money(i.amount)}${i.car ? `, ${esc(carName(i.car))}` : ""}</div></span><span class="vt ${invStatus(i) === "verified" ? "fair" : invStatus(i) === "rejected" ? "very" : "unknown"}">${invStatusLabel(i)}</span></div>`).join("")}` : ""}
   </div>`;
 }
 
 /* ================================ SHOPS =============================== */
-const FILTERS = [["friends", "Friends’ picks"], ["fair", "Fair price"], ["top", "Rated 8+"], ["saved", "Saved"], ["been", "Been"]];
-const myRating = id => S.been.find(b => b.shopId === id);
+// Real Boston-area shops from OpenStreetMap. A shop shows a score only after a verified rating exists.
+const FILTERS = [["friends", "Friends’ picks"], ["top", "Rated 8+"], ["saved", "Saved"], ["been", "Been"]];
+// Shops I've rated: this phone's list plus my own ratings on the server, so a restored profile still shows them.
+function beenList(){
+  const m = new Map(); S.been.forEach(b => { if (b.shopId && S.me && b.uid === S.me.id) m.set(b.shopId, b); }); // entries are tagged with the profile that made them
+  if (S.me) S.net.ratings.forEach(r => {
+    if (!isObj(r) || r.userId !== S.me.id || !Number.isFinite(r.score)) return;
+    const sh = DATA.shops.find(x => x.id === r.shopId), prev = m.get(r.shopId);
+    if (sh && (!prev || String(r.date) >= String(prev.date))) m.set(r.shopId, { shopId: r.shopId, name: sh.name, score: r.score, date: r.date });
+  });
+  return [...m.values()];
+}
+const myRating = id => beenList().find(b => b.shopId === id);
 function visibleShops(){
-  return DATA.shops.filter(sh => S.filters.every(f => f === "friends" ? sh.friends.length : f === "saved" ? S.saved.includes(sh.id) :
-    f === "been" ? myRating(sh.id) : f === "fair" ? sh.fair : f === "top" ? shopScore(sh) >= 8 : true));
+  return DATA.shops.filter(sh => S.filters.every(f => f === "friends" ? friendReviews(sh.id).length > 0 : f === "saved" ? S.saved.includes(sh.id) :
+    f === "been" ? !!myRating(sh.id) : f === "top" ? (shopScore(sh) !== null && shopScore(sh) >= 8) : true));
 }
 function toggleFilter(f){ S.filters = S.filters.includes(f) ? S.filters.filter(x => x !== f) : [...S.filters, f]; S.sel = null; renderShops(); }
 function setView(v){ S.shopView = v; S.sel = null; renderShops(); }
-const avatars = fr => fr.map(([n]) => `<span class="av">${n[0]}</span>`).join("");
-const friendLine = fr => fr.length ? `<div class="friends">${avatars(fr)}<span style="margin-left:10px">${fr.length === 1 ? `${fr[0][0]} gave it ${fr[0][1]}` : `${fr[0][0]} and ${fr.length - 1} more friend${fr.length > 2 ? "s" : ""} went here`}</span></div>` : "";
+function friendLine(sh){
+  const pairs = friendReviews(sh.id).map(r => [S.net.d.users.get(r.userId), r]).filter(p => p[0]);
+  if (!pairs.length) return "";
+  const av = pairs.slice(0, 3).map(p => avatarHTML(p[0], 20)).join("");
+  const t = pairs.length === 1 ? `${esc(pairs[0][0].name)} gave it ${pairs[0][1].score.toFixed(1)}` : `${esc(pairs[0][0].name)} and ${pairs.length - 1} more friend${pairs.length > 2 ? "s" : ""} went here`;
+  return `<div class="friends frl">${av}<span>${t}</span></div>`;
+}
+function emptyState(){
+  const f = S.filters;
+  if (f.includes("friends") && !S.net.d.friends.size) return { t: "You haven’t added any friends yet. Add one and the shops they’ve rated show up here.", b: "Find friends", fn: "go('friends')" };
+  if (f.includes("friends")) return { t: "None of your friends have a verified rating yet." };
+  if (f.includes("saved") && !S.saved.length) return { t: "Tap Save on a shop page and it shows up here." };
+  if (f.includes("been") && !beenList().length) return { t: "Shops you log a repair for show up here." };
+  if (f.includes("top")) return { t: "No shop is rated 8+ yet. Ratings count once the receipt is checked." };
+  return { t: "No shops match these filters. Turn one off to see more." };
+}
+const emptyHTML = (cls) => { const e = emptyState(); return `<div class="${cls}" role="status">${esc(e.t)}${e.b ? `<div style="margin-top:12px"><button class="small-btn" style="background:var(--ink);color:var(--concrete)" onclick="${e.fn}">${e.b}</button></div>` : ""}</div>`; };
+const ratingCount = sh => { const n = shopStats(sh.id).n; return n ? `${n} verified rating${n > 1 ? "s" : ""}` : "No ratings yet"; };
 function renderShops(){
   noHeader(); tabs("shops");
   if (S.shopView === "map") $c.classList.add("mapmode");
@@ -846,29 +1240,32 @@ function renderShops(){
   const head = `<div class="shops-head"><div class="t"><h2 style="margin:0">Shops</h2><div class="seg"><button aria-pressed="${S.shopView === "map"}" onclick="setView('map')">Map</button><button aria-pressed="${S.shopView === "list"}" onclick="setView('list')">List</button></div></div>
     <div class="chips">${FILTERS.map(([k, l]) => `<button class="chip" aria-pressed="${S.filters.includes(k)}" onclick="toggleFilter('${k}')">${l}</button>`).join("")}</div></div>`;
   if (S.shopView === "list") {
-    const sorted = [...list].sort((a, b) => shopScore(b) - shopScore(a));
+    const key = sh => { const v = shopScore(sh); return v === null ? -1 : v; };
+    const sorted = [...list].sort((a, b) => key(b) - key(a) || dist(a) - dist(b));
     $c.innerHTML = head + `<div class="pad" style="padding-top:2px">${sorted.length ? sorted.map(sh => {
       const mine = myRating(sh.id);
-      return `<button class="row" onclick="openShop('${sh.id}','shops')">${badge(shopScore(sh))}<span class="grow"><strong>${sh.name}</strong>${sh.fair ? `<span class="badge-fair">Fair price</span>` : ""}
-        <div class="muted">${sh.area}, ${dist(sh).toFixed(1)} mi, ${sh.verified} verified</div>${mine ? `<div class="friends">You gave it ${mine.score.toFixed(1)}</div>` : friendLine(sh.friends)}</span></button>`;
-    }).join("") : `<div class="empty">No shops match these filters. Turn one off to see more.</div>`}
-    <p class="muted" style="text-align:center;margin-top:14px">Scores come only from verified customers. Shops can’t pay to change them.</p></div>`;
+      return `<button class="row" onclick="openShop('${sh.id}','shops')">${badge(shopScore(sh))}<span class="grow"><strong>${esc(sh.name)}</strong>
+        <div class="muted">${esc(sh.city || "Greater Boston")}, ${dist(sh).toFixed(1)} mi, ${ratingCount(sh)}</div>${mine ? `<div class="friends">You gave it ${mine.score.toFixed(1)}</div>` : friendLine(sh)}</span></button>`;
+    }).join("") : emptyHTML("empty")}
+    <p class="muted" style="text-align:center;margin-top:14px">Scores come only from customers whose receipts we checked. Shops can’t pay to change them.</p></div>`;
     return;
   }
   $c.innerHTML = head + `<div class="mapwrap"><svg id="map" viewBox="${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of repair shops near you">${mapInner(list)}</svg>
-    <div class="zoom"><button aria-label="Zoom in" onclick="zoomMap(0.7)">${ICON.plus}</button><button aria-label="Zoom out" onclick="zoomMap(1.4)">${ICON.minus}</button></div><div id="sheet"></div>${list.length ? "" : `<div class="mapnone" role="status">No shops match these filters. Turn one off to see more.</div>`}</div>`;
+    <div class="zoom"><button aria-label="Zoom in" onclick="zoomMap(0.7)">${ICON.plus}</button><button aria-label="Zoom out" onclick="zoomMap(1.4)">${ICON.minus}</button></div><div id="sheet"></div>${list.length ? "" : emptyHTML("mapnone")}</div>`;
   bindMap(); renderSheet();
 }
 function mapInner(list){
   const k = S.vb.w / 400;
   const lab = (t, x, y) => `<text x="${x}" y="${y}" text-anchor="middle" fill="var(--maplabel)" font-size="${10.5 * k}" font-family="Schibsted Grotesk, sans-serif" font-weight="500">${t}</text>`;
   const [yx, yy] = proj(DATA.you.lng, DATA.you.lat);
-  const pins = [...list].sort((a, b) => b.lat - a.lat).map(sh => {
+  const pins = [...list].sort((a, b) => (a.id === S.sel) - (b.id === S.sel) || (shopScore(a) !== null) - (shopScore(b) !== null) || b.lat - a.lat).map(sh => {
     const [x, y] = proj(sh.lng, sh.lat), sc = shopScore(sh), on = S.sel === sh.id;
-    return `<g class="pin" data-id="${sh.id}" transform="translate(${x} ${y}) scale(${k * (on ? 1.12 : 0.9)})">
+    // Unrated shops are small dots so 100+ of them don't bury the rated ones; tap one to open it.
+    if (sc === null && !on) return `<g class="pin" data-id="${esc(sh.id)}" transform="translate(${x} ${y}) scale(${k})"><circle r="11" fill="transparent"/><circle r="5.2" fill="${scoreColor(null)}" stroke="var(--card)" stroke-width="2"/></g>`;
+    return `<g class="pin" data-id="${esc(sh.id)}" transform="translate(${x} ${y}) scale(${k * (on ? 1.12 : 0.9)})">
       <path d="M-5 -8 L0 0 L5 -8 Z" fill="${scoreColor(sc)}"/>
       <rect x="-20" y="-32" width="40" height="25" rx="12.5" fill="${scoreColor(sc)}" stroke="${on ? "var(--ink)" : "var(--card)"}" stroke-width="2.5"/>
-      <text y="-15" text-anchor="middle" fill="#fff" font-size="13.5" font-family="Schibsted Grotesk, sans-serif" font-weight="700">${sc.toFixed(1)}</text></g>`;
+      <text y="-15" text-anchor="middle" fill="#fff" font-size="13.5" font-family="Schibsted Grotesk, sans-serif" font-weight="700">${sc === null ? "–" : sc.toFixed(1)}</text></g>`;
   }).join("");
   const road = (d, w) => `<path d="${d}" stroke="var(--road-edge)" stroke-width="${(w + 2.5) * k}"/><path d="${d}" stroke="var(--road)" stroke-width="${w * k}"/>`;
   return `<rect x="-400" y="-400" width="1200" height="1200" fill="var(--land)"/>
@@ -887,8 +1284,8 @@ function renderSheet(){
   const el = document.getElementById("sheet"); if (!el) return;
   const sh = DATA.shops.find(x => x.id === S.sel);
   if (!sh) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="sheet">${badge(shopScore(sh))}<div style="flex:1;min-width:0"><strong style="font-weight:600">${sh.name}</strong>
-    <div class="muted">${sh.area}, ${dist(sh).toFixed(1)} mi, ${sh.verified} verified</div>${friendLine(sh.friends)}</div>
+  el.innerHTML = `<div class="sheet">${badge(shopScore(sh))}<div style="flex:1;min-width:0"><strong style="font-weight:600">${esc(sh.name)}</strong>
+    <div class="muted">${esc(sh.city || "Greater Boston")}, ${dist(sh).toFixed(1)} mi, ${ratingCount(sh)}</div>${friendLine(sh)}</div>
     <button class="small-btn" style="background:var(--ink);color:var(--concrete)" onclick="openShop('${sh.id}','shops')">Open</button></div>`;
 }
 function bindMap(){
@@ -919,48 +1316,188 @@ function zoomMap(f){
   S.vb = { x: cx - w / 2, y: cy - h / 2, w, h };
   const svg = document.getElementById("map"); svg.setAttribute("viewBox", `${S.vb.x} ${S.vb.y} ${w} ${h}`); svg.innerHTML = mapInner(visibleShops());
 }
+
+/* ================================ SHOP PAGE ============================ */
 function openShop(id, back){ S.shopId = id; S.shopBack = back || "shops"; go("shop"); }
-function toggleSave(id){ S.saved = S.saved.includes(id) ? S.saved.filter(x => x !== id) : [...S.saved, id]; save("ww_saved", S.saved); renderShop(); }
+function toggleSave(id){
+  const was = S.saved.includes(id);
+  S.saved = was ? S.saved.filter(x => x !== id) : [...S.saved, id]; save("ww_saved", S.saved);
+  renderShop(); toast(was ? "Removed from saved" : "Saved. Find it under Shops, Saved.");
+}
+const safeUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? String(u) : "";
+const safeTel = t => /^\+?[\d\s().-]{7,20}$/.test(String(t || "")) ? String(t).replace(/[^\d+]/g, "") : "";
+function reviewRow(r, showShop){
+  const u = S.net.d.users.get(r.userId) || { name: "A friend", color: 0 }, shop = DATA.shops.find(s => s.id === r.shopId);
+  const click = showShop && shop ? `onclick="openShop('${shop.id}','${S.screen}')"` : `style="cursor:default"`;
+  return `<button class="row" ${click}>${avatarHTML(u, 40)}<span class="grow"><strong>${esc(u.name)}${showShop && shop ? ` rated ${esc(shop.name)}` : ""}</strong>
+    <div class="muted">${r.note ? `“${esc(r.note)}”` : LIKED[r.liked] ? LIKED[r.liked].label : ""}</div><div class="muted" style="font-size:13px">${ago(r._at || r.date)}</div></span>${badge(r.score)}</button>`;
+}
+const activityRow = r => reviewRow(r, true);
 function renderShop(){
   const sh = DATA.shops.find(x => x.id === S.shopId); if (!sh) return go("shops");
   header("", S.shopBack); tabs(null);
-  const sc = shopScore(sh), mine = myRating(sh.id), pct = Math.round((sh.priceIndex - 1) * 100), saved = S.saved.includes(sh.id);
-  const bar = (l, v) => `<div class="brk"><div class="lab"><span>${l}</span><strong>${Math.round(v * 100)}%</strong></div><div class="trk"><div style="width:${v * 100}%;background:${scoreColor(v * 10)}"></div></div></div>`;
-  const jobs = sh.jobs === "all" ? "All common repairs" : sh.jobs.map(k => DATA.jobs[k].name).join(", ");
+  const sc = shopScore(sh), st = shopStats(sh.id), mine = myRating(sh.id), saved = S.saved.includes(sh.id);
+  const fr = friendReviews(sh.id), web = safeUrl(sh.web), tel = safeTel(sh.phone);
+  const myInv = S.invoices.find(i => i.shop === sh.name), status = myInv ? invStatusLabel(myInv) : "";
   $c.innerHTML = `<div class="pad">
-    <div style="display:flex;gap:16px;align-items:center;margin:2px 0 22px">${badge(sc, true)}
-      <div><h2 style="margin:0">${sh.name}</h2><div class="muted">${sh.area}, ${dist(sh).toFixed(1)} mi away${sh.fair ? `<span class="badge-fair">Fair price</span>` : ""}</div></div></div>
-    <div class="lcard" style="padding:18px"><p style="margin:0 0 16px;font-weight:600">From ${sh.verified} verified customers</p>
-      ${bar("Price fairness, from invoices", priceFair(sh))}${bar("Work done right", sh.work)}${bar("Explained clearly", sh.explain)}
-      <p class="muted" style="margin:4px 0 0">Prices here run ${Math.abs(pct)}% ${pct <= 0 ? "below" : "above"} what people nearby typically paid.</p></div>
-    ${mine ? `<div class="row" style="cursor:default">${badge(mine.score)}<span class="grow"><strong>Your rating</strong><div class="muted">${new Date(mine.date).toLocaleDateString()}</div></span></div>` : ""}
-    ${sh.friends.length ? `<div class="sec" style="margin-top:22px"><h3>Friends who went here</h3></div>${sh.friends.map(([n, v]) => `<div class="row" style="cursor:default"><span class="av" style="width:36px;height:36px;font-size:15px;margin:0;border:0">${n[0]}</span><span class="grow"><strong>${n}</strong></span>${badge(v)}</div>`).join("")}` : ""}
-    <div class="sec" style="margin-top:22px"><h3>Repairs they do</h3></div><p class="muted" style="margin:-4px 0 24px">${jobs}</p>
-    <button class="btn btn-primary" onclick="openInvoice('${sh.id}','shop')">Log a repair here</button>
-    <button class="btn btn-ghost" onclick="toggleSave('${sh.id}')">${saved ? "Saved" : "Save shop"}</button>
+    <div style="display:flex;gap:16px;align-items:center;margin:2px 0 18px">${badge(sc, true)}
+      <div style="min-width:0"><h2 style="margin:0">${esc(sh.name)}</h2><div class="muted">${esc(placeLine(sh))}${sh.zip ? " " + esc(sh.zip) : ""}</div><div class="muted">${dist(sh).toFixed(1)} mi away</div></div></div>
+    <div class="lcard" style="padding:18px"><p style="margin:0 0 6px;font-weight:600">${st.n ? `Average of ${st.n} verified rating${st.n > 1 ? "s" : ""}` : "No verified ratings yet"}</p>
+      <p class="muted" style="margin:0">${st.n ? "Only customers whose receipts we checked are counted. The shop can’t change this score." : "Scores appear after someone logs a repair here and we check the receipt. Be the first."}</p></div>
+    <div class="acts">
+      <a class="act" href="https://www.google.com/maps/dir/?api=1&destination=${sh.lat},${sh.lng}" target="_blank" rel="noopener">Directions</a>
+      ${tel ? `<a class="act" href="tel:${tel}">Call</a>` : ""}
+      ${web ? `<a class="act" href="${esc(web)}" target="_blank" rel="noopener">Website</a>` : ""}
+    </div>
+    ${mine ? `<div class="row" style="cursor:default">${badge(mine.score)}<span class="grow"><strong>Your rating</strong><div class="muted">${new Date(mine.date).toLocaleDateString()}${status ? ", " + status.toLowerCase() : ""}</div></span></div>` : ""}
+    ${fr.length ? `<div class="sec" style="margin-top:22px"><h3>Friends who went here</h3></div>${fr.map(r => reviewRow(r, false)).join("")}` : ""}
+    <div style="margin-top:22px">
+      <button class="btn btn-primary" onclick="openInvoice('${sh.id}','shop')">Log a repair here</button>
+      <button class="btn btn-ghost" aria-pressed="${saved}" onclick="toggleSave('${sh.id}')">${saved ? "Saved" : "Save shop"}</button>
+    </div>
+    <p class="muted" style="text-align:center;margin-top:18px;font-size:12px">Shop details from OpenStreetMap contributors (openstreetmap.org/copyright).</p>
+  </div>`;
+}
+
+/* ================================ FRIENDS ============================== */
+const inviteLink = () => `${location.origin}${location.pathname}?add=${S.me.code}`;
+async function copyText(t, msg){
+  try { await navigator.clipboard.writeText(t); toast(msg); }
+  catch (e) { toast("Couldn’t copy. Select it and copy by hand."); }
+}
+async function shareInvite(){
+  const url = inviteLink();
+  if (navigator.share) { try { await navigator.share({ title: "Wrenchwise", text: `Add me on Wrenchwise. My code is ${S.me.code}.`, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  copyText(url, "Invite link copied");
+}
+function dismissInvite(){ S.pendingAdd = ""; renderFriends(); }
+async function doCreateProfile(){
+  const el = document.getElementById("fr-name"), btn = document.getElementById("fr-go");
+  if (btn.disabled) return; clearErr("fr");
+  btn.disabled = true; btn.textContent = "Creating…";
+  try {
+    await createProfile(el.value);
+    if (S.pendingAdd) { try { const u = await addFriendByCode(S.pendingAdd); toast(`You and ${u.name} are friends`); } catch (e) { toast(e && e.local ? e.message : "Couldn’t add your friend yet. Type their code below."); } S.pendingAdd = ""; }
+    renderFriends();
+  } catch (e) { btn.disabled = false; btn.textContent = "Create my profile"; showErr("fr", e && e.local ? esc(e.message) : sendError(e)); }
+}
+async function doAddFriend(code){
+  const el = document.getElementById("fr-code"), btn = document.getElementById("fr-add");
+  code = code || (el ? el.value : ""); clearErr("fr"); if (btn) { btn.disabled = true; }
+  try {
+    const u = await addFriendByCode(code); if (S.pendingAdd === cleanCode(code)) S.pendingAdd = "";
+    toast(`You and ${u.name} are friends`); renderFriends();
+  } catch (e) { if (btn) btn.disabled = false; showErr("fr", e && e.local ? esc(e.message) : sendError(e)); }
+}
+async function doRemoveFriend(id){
+  const u = S.net.d.users.get(id);
+  if (!confirm(`Remove ${u ? u.name : "this friend"}? You’ll stop seeing each other’s ratings.`)) return;
+  try { await removeFriend(id); renderFriends(); } catch (e) { toast(sendError(e)); }
+}
+async function doRestore(){
+  const el = document.getElementById("fr-key"); clearErr("fr");
+  try { await restoreProfile(el.value); toast("Welcome back, " + S.me.name); renderFriends(); }
+  catch (e) { showErr("fr", e && e.local ? esc(e.message) : sendError(e)); }
+}
+function renderFriends(){
+  noHeader(); tabs("friends");
+  const d = S.net.d, inviter = S.pendingAdd ? [...S.net.users].reverse().find(u => u.code === S.pendingAdd) : null;
+  const netWarn = S.net.error ? `<p class="note">Couldn’t reach the server, so friends and ratings may be out of date.</p>` : "";
+  if (!S.me) {
+    $c.innerHTML = `<div class="pad"><h2 style="margin:14px 0 6px">Friends</h2>
+      <p class="sub">See where your friends take their cars. No password: your profile lives on this phone.</p>${netWarn}
+      ${S.pendingAdd ? `<div class="row" style="cursor:default">${inviter ? avatarHTML(inviter, 40) : ""}<span class="grow"><strong>${inviter ? esc(inviter.name) + " invited you" : "You have a friend invite"}</strong><div class="muted">You’ll be friends once you make a profile.</div></span></div>` : ""}
+      <label class="fld"><span>Your name (friends see it)</span><input id="fr-name" maxlength="30" autocomplete="given-name" onkeydown="if(event.key==='Enter')doCreateProfile()"></label>
+      <div id="err-fr"></div>
+      <button class="btn btn-primary" id="fr-go" onclick="doCreateProfile()">Create my profile</button>
+      <details class="more"><summary>I already have a profile</summary>
+        <label class="fld" style="margin-top:12px"><span>Recovery key</span><input id="fr-key" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+        <button class="btn btn-ghost" onclick="doRestore()">Restore profile</button></details>
+      <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button></p></div>`;
+    return;
+  }
+  const friends = [...d.friends].map(id => d.users.get(id)).filter(Boolean);
+  const feed = friendFeed().slice(0, 12);
+  $c.innerHTML = `<div class="pad"><h2 style="margin:14px 0 14px">Friends</h2>${netWarn}
+    ${S.pendingAdd && inviter && inviter.id !== S.me.id && !d.friends.has(inviter.id) ? `<div class="row" style="cursor:default">${avatarHTML(inviter, 40)}<span class="grow"><strong>${esc(inviter.name)} invited you</strong></span><button class="small-btn" style="background:var(--green);color:var(--on-green)" onclick="doAddFriend('${inviter.code}')">Add</button><button class="x" aria-label="Dismiss" onclick="dismissInvite()">${ICON.x}</button></div>` : ""}
+    <div class="mecard"><div style="display:flex;gap:12px;align-items:center">${avatarHTML(S.me, 44)}<div><strong style="font-size:18px;letter-spacing:-.01em">${esc(S.me.name)}</strong><div class="muted" style="color:var(--on-green2)">Your friend code</div></div></div>
+      <div class="code" aria-label="Your friend code ${S.me.code.split("").join(" ")}">${S.me.code}</div>
+      <div style="display:flex;gap:8px"><button class="small-btn" onclick="shareInvite()">Share invite link</button><button class="small-btn ghost" onclick="copyText('${S.me.code}','Code copied')">Copy code</button></div></div>
+    <div class="sec"><h3>Add a friend</h3></div>
+    <div style="display:flex;gap:8px;margin-bottom:6px"><label class="fld" style="flex:1;margin:0"><input id="fr-code" maxlength="8" placeholder="6-character code" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.12em" onkeydown="if(event.key==='Enter')doAddFriend()" oninput="clearErr('fr')" aria-label="Friend code"></label>
+      <button class="small-btn" id="fr-add" style="height:52px;background:var(--green);color:var(--on-green)" onclick="doAddFriend()">Add</button></div>
+    <div id="err-fr" style="margin-bottom:14px"></div>
+    <div class="sec" style="margin-top:12px"><h3>Your friends${friends.length ? ` (${friends.length})` : ""}</h3></div>
+    ${friends.length ? friends.map(u => `<div class="row" style="cursor:default">${avatarHTML(u, 40)}<span class="grow"><strong>${esc(u.name)}</strong><div class="muted">${d.reviews.filter(r => r.userId === u.id).length} verified rating${d.reviews.filter(r => r.userId === u.id).length === 1 ? "" : "s"}</div></span><button class="x" aria-label="Remove ${esc(u.name)}" onclick="doRemoveFriend('${u.id}')">${ICON.x}</button></div>`).join("")
+      : `<div class="empty" style="padding:14px 0 18px">No friends yet. Share your link or code, or type theirs above.</div>`}
+    ${feed.length ? `<div class="sec" style="margin-top:22px"><h3>Activity</h3></div>${feed.map(activityRow).join("")}` : ""}
+    <details class="more" style="margin-top:22px"><summary>Recovery key</summary>
+      <p class="muted" style="margin:10px 0 8px">Use this to get your profile back on a new phone. Anyone who has it can use your profile, so keep it private.</p>
+      <div class="code" style="font-size:17px;letter-spacing:.04em;background:var(--sunk);color:var(--ink)">${S.me.id}</div>
+      <button class="btn btn-ghost" style="margin-top:8px;height:46px;font-size:15px" onclick="copyText('${S.me.id}','Recovery key copied')">Copy recovery key</button></details>
+    <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button></p></div>`;
+}
+
+/* ================================ REVIEWER MODE ======================== */
+// The reviewer checks each receipt against the amount and rating, then verifies or rejects it.
+// Needs the REVIEWER_PASSCODE set in Vercel. The passcode is kept in memory only, never saved.
+const revHeaders = () => ({ "x-reviewer-passcode": S.rev.pass });
+async function showReceipt(invoiceId){
+  const box = document.getElementById("rc-" + invoiceId); if (!box) return;
+  if (!S.rev.pass) return showErr("rev", "Enter the reviewer passcode first.");
+  box.innerHTML = `<span class="muted">Loading…</span>`;
+  try {
+    const r = await fetchT(`${API}?c=receipts&invoiceId=${encodeURIComponent(invoiceId)}`, { headers: revHeaders() });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { box.innerHTML = ""; return showErr("rev", "Wrong passcode."); }
+    if (!r.ok) throw Object.assign(new Error("fail"), { status: r.status });
+    box.innerHTML = j.photo && /^data:image\/jpeg;base64,/.test(j.photo) ? `<img class="rcimg" src="${j.photo}" alt="Receipt photo">` : `<span class="muted">No receipt photo was uploaded.</span>`;
+  } catch (e) { box.innerHTML = ""; showErr("rev", sendError(e)); }
+}
+async function decide(reviewId, ok){
+  const passEl = document.getElementById("rev-pass"); if (passEl) S.rev.pass = passEl.value;
+  if (!S.rev.pass) return showErr("rev", "Enter the reviewer passcode first.");
+  clearErr("rev");
+  try {
+    await apiPost("verifications", { reviewId, ok, passcode: S.rev.pass });
+    S.net.verifications.push({ reviewId, ok, _at: new Date().toISOString() }); rebuildNet(); syncInvoices(); renderReviewer();
+    toast(ok ? "Verified. It now counts." : "Marked not verified.");
+  } catch (e) { showErr("rev", sendError(e)); }
+}
+function renderReviewer(){
+  const keep = (document.getElementById("rev-pass") || {}).value;
+  if (keep !== undefined) S.rev.pass = keep;
+  header("Reviewer mode", "friends"); tabs(null);
+  const pend = pendingReviews();
+  const decided = [...S.net.d.vmap.keys()].map(id => S.net.ratings.find(r => r && r.id === id)).filter(Boolean).slice(-6).reverse();
+  const row = p => {
+    const r = p.r, inv = p.inv, job = inv && inv.job && DATA.jobs[inv.job] ? DATA.jobs[inv.job].name : "Job not stated";
+    return `<div class="lcard"><div class="lhead"><span><strong>${esc(p.shop ? p.shop.name : r.shopId)}</strong><div class="muted">${esc(p.user ? p.user.name : "Unknown user")}, ${ago(r._at || r.date)}</div></span>${badge(r.score)}</div>
+      <p class="muted" style="margin:10px 0 0">${inv ? `Paid ${money(inv.paid)}, ${esc(job)}${inv.make ? ", " + esc([inv.year, inv.make, inv.model].filter(Boolean).join(" ")) : ""}` : "Invoice record not found"}<br>${esc(LIKED[r.liked] ? LIKED[r.liked].label : r.liked)}${r.note ? `: “${esc(r.note)}”` : ""}</p>
+      <div id="rc-${esc(r.invoiceId)}" style="margin-top:10px"></div>
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="small-btn ghostd" onclick="showReceipt('${esc(r.invoiceId)}')">Receipt</button>
+        <button class="small-btn" style="background:var(--green);color:var(--on-green)" onclick="decide('${esc(r.id)}',true)">Verify</button>
+        <button class="small-btn ghostd" onclick="decide('${esc(r.id)}',false)">Reject</button></div></div>`;
+  };
+  $c.innerHTML = `<div class="pad"><p class="sub" style="max-width:none">Check that the receipt matches the amount, then verify. Only verified repairs count toward prices and shop scores.</p>
+    <label class="fld"><span>Reviewer passcode</span><input id="rev-pass" type="password" autocomplete="off" oninput="S.rev.pass=this.value" value="${esc(S.rev.pass || "")}"></label>
+    <div id="err-rev"></div>
+    <div class="sec" style="margin-top:6px"><h3>Waiting for review (${pend.length})</h3></div>
+    ${pend.length ? pend.map(row).join("") : `<div class="empty" style="padding:14px 0">Nothing to review right now.</div>`}
+    ${decided.length ? `<div class="sec" style="margin-top:22px"><h3>Recently decided</h3></div>${decided.map(r => { const ok = S.net.d.vmap.get(r.id) === true, s = DATA.shops.find(x => x.id === r.shopId);
+      return `<div class="row" style="cursor:default"><span class="grow"><strong>${esc(s ? s.name : r.shopId)}</strong><div class="muted">${ok ? "Verified" : "Not verified"}</div></span><button class="small-btn ghostd" onclick="decide('${esc(r.id)}',${!ok})">${ok ? "Reject" : "Verify"}</button></div>`; }).join("")}` : ""}
   </div>`;
 }
 
 function render(){
   ({ home: renderHome, car: renderCar, quote: renderQuote, checking: renderChecking, verdict: renderVerdict, invoice: renderInvoice,
-     invoiceDone: renderInvoiceDone, history: renderHistory, shops: renderShops, shop: renderShop })[S.screen]();
+     invoiceDone: renderInvoiceDone, history: renderHistory, shops: renderShops, shop: renderShop, friends: renderFriends, reviewer: renderReviewer })[S.screen]();
 }
 render();
 
-// Shared verified invoices come from the database. If it is unreachable (offline, or hosted without /api),
-// the table stays empty and checks use the labeled fallbacks.
-async function loadSharedInvoices(){
-  try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch("/api/data?c=invoices", { signal: ctl.signal, cache: "no-store" });
-    clearTimeout(t);
-    if (!r.ok) return 0;
-    const j = await r.json();
-    DATA.invoices = (Array.isArray(j.items) ? j.items : []).filter(countable);
-    return DATA.invoices.length;
-  } catch (e) { return 0; }
-}
-loadSharedInvoices();
+// Friends, ratings and verified invoices come from the shared database. If it is unreachable (offline, or hosted
+// without /api) the app still works: checks use the labeled fallbacks and the Friends screen says so.
+loadNet(true);
 
 /* ========================== OPENING ANIMATION ========================= */
 // The needle sweeps and settles in the green zone. Then the whole green screen

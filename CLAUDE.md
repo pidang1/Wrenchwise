@@ -20,8 +20,10 @@ that no shop can pay to influence. Full business context is in SPEC.md.
 - index.html is the whole app: HTML, CSS and vanilla JS, no framework, no build step.
 - Repo github.com/pidang1/Wrenchwise, hosted on Vercel at wrenchwise-phi.vercel.app,
   auto-deploys on every push to main.
-- All prices, shops, friends and ratings are SAMPLE data in the DATA block at the top of the
-  script. Saved data lives in localStorage on each phone.
+- Shops are REAL Greater Boston shops from OpenStreetMap (114 with a street address) with NO
+  ratings or prices of their own. Friends, ratings and invoices live in the shared Upstash
+  database (see "Social model" below). Sample price ranges are still labeled "Sample prices".
+  Saved shops, history and the profile id live in localStorage on each phone.
 
 ## Existing modules (review before changing; don't rename, remove or rewrite without asking)
 1. Data layer: jobs (parts p25/median/p75, book labor hours, invoice count n), local labor-rate
@@ -130,13 +132,34 @@ that no shop can pay to influence. Full business context is in SPEC.md.
   out-of-pilot ZIPs fall back with a limited-data note; shop scores match the formula; filters
   return the right shops; no console errors; still deploys on Vercel.
 
+## Social model (built 2026-12-04, TRACE Entry 9)
+- No passwords. A profile = random 16-hex id in localStorage (`ww_me`) + a 6-character friend
+  code; the id doubles as a recovery key. Friends are added by code or by an invite link
+  (`/?add=CODE`). Everything is append-only records in the shared DB (users, friendships, ratings,
+  verifications, invoices); the browser folds them into current state (latest friendship event per
+  pair wins, latest verified rating per user and shop wins).
+- Rating = "liked it" band (Loved 8-10, Fine 5-7.9, Not great 1-4.9; midpoints 9.2 / 6.5 / 3.5) plus
+  an optional better/worse-than-a-shop-you-rated nudge of +/-0.3 inside the band. Shop score = average
+  of verified ratings; no verified rating = no score ("–").
+- Ratings and invoices count, and friends see them, only after the reviewer verifies them in
+  Reviewer mode (Friends tab, bottom). The server always stores invoices as unverified; a
+  verification needs the `REVIEWER_PASSCODE` env var. Receipt photos (one key each, 90 days) can be
+  read only with that passcode (header `x-reviewer-passcode`).
+- Known limits (class demo): "friends only" is enforced in the app, not on the server, so anyone who
+  calls the API can read the users, friendships and ratings lists. A profile is its id, so whoever
+  has the recovery key is that person. The reviewer passcode is one shared secret.
+- Test helper (not deployed, untracked): `.claude/api-sim.js` runs the real `api/data.js` inside the
+  page against a fake Redis (Node isn't installed here): `await WWSim.install({REVIEWER_PASSCODE:"pw"})`.
+
 ## Next step
-Build step 1 (architecture switch) is DONE and verified live (Upstash connected, health check
-and write/read tested; the test record is deleted). Vercel CLI playbook not run; ask before running.
-A friend's QA report (17 cases) was fixed in index.html on 2026-12-04 (see TRACE Entry 6).
-Step 2 (data layer) is BUILT and tested, not yet committed or pushed; waiting for user review
-(see TRACE Entry 7). Prices now come from: live percentiles of verified invoices (5+ local), else
-the RepairPal NATIONAL baseline (REPAIRPAL_PULL.md, labeled "national, not local"), else the old
-sample ranges (flagged). No invented invoices; the invoice table starts empty. Labor rate stays
-the unsourced $135/$160/$185 sample until 5+ verified invoices exist. After review, step 3
-(quote reading with in-browser OCR).
+Build steps 1, 2 and 8/9 in simplified form are DONE: shared DB, live percentiles with labeled
+fallbacks (TRACE Entry 7), real shops, friends, shared verified ratings, Log a repair and Reviewer
+mode (TRACE Entry 9). The user must set `REVIEWER_PASSCODE` in Vercel and redeploy (SETUP.md step 6)
+before verification works live. Prices still come from: live percentiles of verified invoices (5+
+local, per job and car type), else the RepairPal NATIONAL baseline (labeled "national, not local"),
+else the old sample ranges (flagged). Invoices logged in the app carry the total paid and a job, not
+parts and labor, so only the total range comes from them. "Cheaper shops" on the verdict is empty
+until shops have verified invoices (needs a per-shop price index from invoices; not built yet).
+Pending asks: the refined verdict line-card design (briefer text) once the user confirms it; the
+list search box; step 3 (quote reading with in-browser OCR); step 7 (real map tiles and phone
+location; the map is still the hand-drawn schematic and distances use a fixed Cambridge point).

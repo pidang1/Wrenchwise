@@ -207,3 +207,43 @@ The playbook is written for a coding agent running on the user's own computer (C
 - RepairPal's range may not be a p25-p75, and it is national, not Boston.
 - The brake jobs, battery, timing belt and CV axle still use unsourced sample numbers.
 - Strut quantity (one or a pair) is unknown.
+
+---
+
+## Entry 8 — 2026-12-04 — Brief screen and button transitions
+
+**Prompt.** "Add very brief transitions between different buttons, very smooth and brief." Also asked for a review of the Shops feature (map, friends' picks, save shop) and a brainstorm of what to keep, remove and add; that brainstorm is a discussion and nothing was built for it.
+
+**Code changes (index.html).**
+- CSS: new screens fade and rise 8px over 0.2s (`ww-in`, applied through `.content.enter > *`). Buttons, chips, rows, shop cards, small buttons, the back button, links, car-type tiles, tab-bar buttons and the Map/List switch now transition color, background and border over about 0.18s; chips, rows, cards, back button and tabs shrink slightly on press (`:active`).
+- Reduce Motion: a `prefers-reduced-motion` rule removes the screen animation, the transitions and the press scale.
+- JS: `go()` adds the `enter` class after rendering and removes it after 300ms, so in-place redraws (filter toggles, saving a shop, editing lines) do not replay it.
+
+**Tests (browser pane, local server).** 8 of 8 pass: screen change starts `ww-in` at 0.2s; the class is removed afterwards; a filter toggle does not replay it; navigation through home, history, shops, car and quote works; buttons, mini cards and tabs have transitions; the reduce-motion rule covers both; samples still give High, Fair, High; a full check through the UI reaches the verdict. Not checked: a real device with Reduce Motion turned on (the CSS rule is present and verified by inspection). The only console message is the local server's 404 for `/api/data`.
+
+---
+
+## Entry 9 — 2026-12-04 — Real shops, friends, shared verified ratings, reviewer mode (approach B)
+
+**Prompt.** "i feel like the social part is important, flesh out the whole friends thing. are the shops real now?" then "do B! fully do that and push". (B = real lightweight accounts with friend codes, shared reviews, real shops.)
+
+**Response.** Shops were not real (16 invented, with fake scores and fake friends). Built B: real OpenStreetMap shops, no passwords, friends by code or invite link, ratings shared through the existing Upstash database, and a reviewer screen so that nothing counts until a receipt is checked.
+
+**Decisions made while building (flag any you disagree with).**
+- Profile = random id on the phone plus a 6-character friend code; the id doubles as a recovery key. No passwords, no email.
+- "Friends only" is enforced in the app, not on the server: anyone who can call the API can read the lists. Written down as a known limit.
+- Receipt photos can be read only with the reviewer passcode (header), because they can show a name and plate. Added after noticing the first design would have left them public to anyone with an invoice id.
+- Rating = "liked it" (Loved / It was fine / Not great) setting a band, plus an optional better/worse-than-a-shop-I-rated nudge of up to 0.3 inside the band. Shop score = average of verified ratings; with none it shows "–".
+- Removed the "Fair price" filter and the fake "verified customers" and priceIndex fields. "Cheaper shops" on the verdict is empty until shops have verified invoices (it shows a short note instead).
+- Invoices logged in the app hold the total paid and a job, not parts and labor, so `countable()` now accepts a paid-only record; only the total range is computed from them (the parts range and parts flag need 5+ records that state parts).
+
+**Code changes.**
+- `api/data.js`: new collections users, friendships, verifications (plus a receipts key-value path); per-collection validation and size limits; users idempotent by id (409 if the code is taken); invoices always stored `verified:false`, `source:"receipt"`; verifications need `REVIEWER_PASSCODE` (503 unset, 401 wrong, passcode never stored); receipts accept only small JPEG data URLs (160 KB, 90-day expiry) and are readable only with the passcode.
+- `index.html`: 114 real shops (id, name, address, city, ZIP, phone, website, lat/lng; pulled from OpenStreetMap on 2026-12-04, credited on each shop page); social core (profiles, friend codes, invite link `/?add=CODE`, shared state folded from events, stale-load guard); new Home (top rated or nearest, friend activity, saved shops, invite banner, in-review count); fourth "Friends" tab (code, share link, add by code, friend list with remove, activity, recovery key); Shops list and map (filters Friends' picks, Rated 8+, Saved, Been, with empty states and a Find friends button; small dots for unrated shops, pills for rated ones); shop sheet and page (address, Directions, Call, Website, friend reviews, your rating status, Save with a toast); Log a repair rewritten (shop, job, total, receipt photo, liked-it answer, optional comparison, one-line note; creates the profile on first use; retry-safe); Reviewer mode (passcode, pending list with amount, rating and note, receipt viewer, Verify/Reject, recent decisions can be flipped); History shows real statuses.
+- `.claude/api-sim.js` (untracked test helper) runs the real `api/data.js` in the page against a fake Redis, since Node is not installed.
+
+**Bugs found by my own tests and fixed before shipping.** (1) Receipt viewer used a stale passcode (now updated on every keystroke). (2) A rating just logged did not count toward prices after verification until a reload, because the local copy lacked `source` (and a first fix attempt briefly commented out the line that records the rating locally; caught by the next run). (3) A refresh that was in flight could overwrite a local change (now detected and repeated). (4) "Been" shops were per phone and mixed profiles; now per profile and rebuilt from the server so a restored profile keeps them. (5) Toast wrapped to a narrow box. (6) 114 gray pills hid the map; unrated shops are now dots.
+
+**Tests (browser pane, real `api/data.js` through the simulator).** Profile creation and persistence; friend codes (own, bad, unknown, duplicate, lower-case, mutual, remove, re-add); invite link parsing and auto-accept after making a profile; recovery key restore; XSS in names and notes escaped; invoice validation (0, huge, missing answer); rating bands and nudges; latest verified rating per user and shop; unverified ratings and invoices count for nothing; wrong passcode blocked, right passcode verifies, passcode never stored; receipt 401/401/200; reject and re-verify flip results at once; five verified receipts switch the price source to invoices (range 740 to 810, $800 Fair, other ZIPs ignore them); filters; map pins; unsafe website and phone not linked; every screen renders; sample quotes still High, Fair, High; p75 and p75 + IQR edges; n = 4 falls back. Server checks: self-friendship, bad user code and passcode-less verification all rejected. All pass on the final code. The only console messages are the local static server's 404s for `/api/data` (expected; Vercel serves it).
+
+**Not verified.** A real phone and real Upstash (the simulator mimics the Redis commands used, not Upstash itself); Reduce Motion on a device; the live deploy (checked after the push, see below). The user must add `REVIEWER_PASSCODE` in Vercel (SETUP.md step 6) before verification works live. Old-style test data (Entry 7's "Union Square 9.4" and the loader tests) no longer applies: the shops and the loader were replaced.

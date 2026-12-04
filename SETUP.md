@@ -14,11 +14,22 @@ the dashboard; no CLI or API keys needed.
    `{"ok":true,"configured":true}`. `configured:false` means the variables are missing or the
    project was not redeployed after connecting.
 
-Quick write/read test (PowerShell), after step 5:
+6. Set the reviewer passcode (needed to verify receipts; without it, nothing ever counts):
+   Project, **Settings**, **Environment Variables**, add `REVIEWER_PASSCODE` with a passcode only
+   the team knows (all environments), then redeploy. In the app, open **Friends**, scroll to the
+   bottom, tap **Reviewer mode**, and type the passcode there. It is only kept in memory.
+   `GET /api/data?c=receipts...` and every verification return 503 until it is set, and 401 for a
+   wrong passcode.
+
+Quick check (PowerShell), after step 6. The health check should show `configured:true`, and a
+verification with no passcode must be refused with 401 (that proves nobody can self-verify):
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri https://wrenchwise-phi.vercel.app/api/data -ContentType application/json -Body '{"c":"invoices","item":{"test":true}}'
-Invoke-RestMethod "https://wrenchwise-phi.vercel.app/api/data?c=invoices"
+Invoke-RestMethod https://wrenchwise-phi.vercel.app/api/data
+Invoke-RestMethod -Method Post -Uri https://wrenchwise-phi.vercel.app/api/data -ContentType application/json -Body '{"c":"verifications","item":{"reviewId":"rev-test01","ok":true}}'
 ```
 
-Delete the test record from the Upstash console (Data Browser, key `ww:invoices`) afterwards.
+The second command should fail with 401 (or 503 if step 6 is not done yet). Do not post test
+records to `ww:invoices` any more: the server now validates records and only stores real invoice
+shapes. To wipe demo data, delete the `ww:users`, `ww:friendships`, `ww:ratings`, `ww:verifications`
+and `ww:invoices` keys (and any `ww:receipt:*` keys) in the Upstash Data Browser.
