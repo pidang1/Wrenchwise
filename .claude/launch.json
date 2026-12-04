@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "wrenchwise-static",
+      "runtimeExecutable": "C:\\Users\\peeair\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "runtimeArgs": ["-m", "http.server", "8123", "--bind", "127.0.0.1", "--directory", "C:\\Users\\peeair\\Documents\\GitHub\\Wrenchwise"],
+      "port": 8123
+    }
+  ]
+}
