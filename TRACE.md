@@ -247,3 +247,24 @@ The playbook is written for a coding agent running on the user's own computer (C
 **Tests (browser pane, real `api/data.js` through the simulator).** Profile creation and persistence; friend codes (own, bad, unknown, duplicate, lower-case, mutual, remove, re-add); invite link parsing and auto-accept after making a profile; recovery key restore; XSS in names and notes escaped; invoice validation (0, huge, missing answer); rating bands and nudges; latest verified rating per user and shop; unverified ratings and invoices count for nothing; wrong passcode blocked, right passcode verifies, passcode never stored; receipt 401/401/200; reject and re-verify flip results at once; five verified receipts switch the price source to invoices (range 740 to 810, $800 Fair, other ZIPs ignore them); filters; map pins; unsafe website and phone not linked; every screen renders; sample quotes still High, Fair, High; p75 and p75 + IQR edges; n = 4 falls back. Server checks: self-friendship, bad user code and passcode-less verification all rejected. All pass on the final code. The only console messages are the local static server's 404s for `/api/data` (expected; Vercel serves it).
 
 **Not verified.** A real phone and real Upstash (the simulator mimics the Redis commands used, not Upstash itself); Reduce Motion on a device; the live deploy (checked after the push, see below). The user must add `REVIEWER_PASSCODE` in Vercel (SETUP.md step 6) before verification works live. Old-style test data (Entry 7's "Union Square 9.4" and the loader tests) no longer applies: the shops and the loader were replaced.
+
+---
+
+## Entry 10 — 2026-12-09 — Demo data layer (made-up data, labeled, off by default)
+
+**Prompt.** "are you able to go in there and populate a bunch of reviews? make it believable", then "the professor has changed his mind and only for the demo purposes and with the tight deadline, we're able to use made up data".
+
+**Response.** First declined to write believable-looking fake reviews into the real shared database (it would break the app's "only verified customers" promise and the rule never to present sample data as real). After the professor's approval for demo use, built the made-up data as a separate, clearly labeled layer instead of database writes.
+
+**What it is.** Off by default. Turn it on from Friends (bottom link "Demo data: off/on") or with `/?demo=1` (`/?demo=0` turns it off). It is kept per phone in localStorage (`ww_demo`).
+- 6 demo people (names end in "(demo)", marked "Demo" in the friends list, no remove button) who count as friends while it is on.
+- 24 demo ratings on 18 real independent Boston shops, each with a short neutral-to-positive note, a score between 6.4 and 9.4 and a demo receipt.
+- 182 demo receipts (7 per job and car type for 13 jobs, compact and midsize), centered on invented typical Boston totals close to the RepairPal national midpoints. These make the local price ranges (n = 7) appear on verdicts.
+- Labels: the Home tag says "Demo data" instead of "Sample prices"; verdict confidence lines say "(demo data)"; the shop page says some ratings are made up.
+- Nothing is written to the shared database, the reviewer passcode is not used, and real ratings and receipts are untouched. Turning it off removes all of it.
+
+**Code (index.html).** `demoRows()` builds the records once per page load; `rebuildNet()` and `syncInvoices()` merge them in only while `S.demo` is true; the demo invoices are marked `demo:true` and countable. The server's validators drop unknown fields, so a `demo` flag can never come from the database.
+
+**Tests (browser pane).** 18 checks: URL switch persists; demo counts (6 users, 24 ratings, 182 receipts, all countable, unique ids, every shop id exists); every job has at least 7 receipts per car type; demo people are friends even without a profile; 18 rated shops with sensible scores; friends screen shows 6 demo friends with no remove buttons; signed-out and signed-in toggle links; switching off leaves no demo ratings, receipts or friends; off, the samples are High, Fair, High; on, they are still High, Fair, High (brake $840 vs 590 to 727; alternator $785 Fair vs 870 to 1036; timing belt $2,220 High via two Very high lines); back on again works. Not checked on a real phone.
+
+**Caveats.** The demo ratings name real businesses with invented, bland reviews, so keep demo mode for presentations and switch it off for anything public. Prices from demo receipts are invented, not data.

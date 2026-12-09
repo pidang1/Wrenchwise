@@ -703,6 +703,85 @@ const ICON = {
   people: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.6a3.2 3.2 0 0 1 0 5.8M18 14.4c1.9.7 3.2 2.5 3.2 5.1"/></svg>'
 };
 
+/* ============================== DEMO DATA ============================== */
+// MADE-UP data for presentations only (approved by the professor for the class demo). Off by default and
+// switched on per phone from Friends (or with /?demo=1). It is never written to the shared database, never
+// needs the reviewer passcode, and every screen that uses it says "Demo data". Real receipts and ratings are
+// untouched, and turning it off removes it completely.
+const DEMO_USERS = [["Maya", "d3d3d3d300000001", "DMXA22"], ["Jordan", "d3d3d3d300000002", "DMXB33"], ["Sam", "d3d3d3d300000003", "DMXC44"],
+  ["Priya", "d3d3d3d300000004", "DMXD55"], ["Leo", "d3d3d3d300000005", "DMXE66"], ["Dana", "d3d3d3d300000006", "DMXF77"]];
+// [user, shop id, score, note, job, car type (0 compact, 1 midsize), car, paid, days ago]
+const DEMO_REVIEWS = [
+  [0, "osm-w29907326", 9.4, "Explained every line before starting", "alternator", 1, "2017 Toyota Camry", 810, 6],
+  [0, "osm-w402789367", 8.8, "Quick, called when the car was ready", "brake_front", 0, "2015 Honda Civic", 495, 21],
+  [0, "osm-w29937186", 7.2, "Fair work, a little slow", "spark_plugs", 1, "2016 Honda Accord", 245, 40],
+  [1, "osm-w29907326", 9.0, "Showed me the old part", "starter", 1, "2018 Toyota Camry", 690, 12],
+  [1, "osm-n13710572469", 8.6, "Honest, no upsell", "brake_rear", 1, "2016 Honda CR-V", 455, 30],
+  [1, "osm-n9612255223", 6.6, "Okay price, the wait was long", "battery", 0, "2014 Toyota Corolla", 255, 55],
+  [2, "osm-w402789367", 9.2, "Matched the quote exactly", "water_pump", 1, "2015 Subaru Outback", 990, 9],
+  [2, "osm-w29649575", 8.4, "Good communication", "struts_front", 1, "2014 Nissan Altima", 1040, 27],
+  [2, "osm-n14235230041", 8.0, "Friendly, fixed the same day", "ac_recharge", 0, "2016 Mazda 3", 335, 48],
+  [3, "osm-n13710572469", 9.1, "Clear about what was urgent and what could wait", "brake_front", 1, "2017 Honda Accord", 535, 4],
+  [3, "osm-w1051737244", 7.8, "Great work on my Volvo, a bit pricey", "diagnostic", 1, "2013 Volvo XC60", 165, 22],
+  [3, "osm-n13329516372", 6.4, "Did the job, hard to reach by phone", "alternator", 0, "2015 Honda Civic", 1060, 70],
+  [4, "osm-n13753067222", 8.9, "Fair quote, no surprises on the bill", "brake_front", 0, "2014 Honda Civic", 485, 15],
+  [4, "osm-n11261962452", 7.0, "Fine for the price", "spark_plugs", 0, "2013 Honda Fit", 350, 33],
+  [4, "osm-w29794034", 8.2, "Done faster than they said", "starter", 0, "2016 Toyota Corolla", 890, 62],
+  [5, "osm-w29618044", 8.7, "Showed me the worn rotor", "brake_front", 1, "2016 Toyota Camry", 525, 8],
+  [5, "osm-w29863705", 6.8, "Slow turnaround, fair price", "water_pump", 0, "2012 Honda Civic", 715, 51],
+  [5, "osm-n14321033286", 9.3, "Called me before doing anything extra", "alternator", 1, "2019 Toyota RAV4", 780, 3],
+  [5, "osm-n14323268574", 8.1, "Straightforward and polite", "battery", 1, "2017 Honda Accord", 285, 19],
+  [2, "osm-n10130955299", 7.6, "Solid work, a bit pricey", "struts_front", 0, "2015 Honda Civic", 1250, 80],
+  [1, "osm-w29729546", 8.5, "Took time to explain the options", "timing_belt", 1, "2012 Subaru Outback", 1180, 36],
+  [0, "osm-w29794034", 8.0, "Good, would go back", "brake_fluid", 1, "2016 Toyota Camry", 190, 44],
+  [3, "osm-w29907326", 9.2, "Easy and clear from start to finish", "ac_recharge", 1, "2018 Toyota Camry", 360, 17],
+  [4, "osm-w29937186", 6.9, "Fine work, long wait", "diagnostic", 0, "2015 Honda Civic", 150, 58]
+];
+// Typical Boston-area totals by job: [compact, midsize]. Invented, kept close to the RepairPal national midpoints.
+const DEMO_MED = { brake_front: [500, 540], brake_rear: [430, 470], brake_fluid: [120, 195], alternator: [1050, 800], battery: [260, 280],
+  starter: [880, 680], timing_belt: [1150, 1250], water_pump: [710, 985], spark_plugs: [350, 235], struts_front: [1235, 1030],
+  ac_recharge: [350, 355], cv_axle: [420, 450], diagnostic: [150, 150] };
+const DEMO_SPREAD = [-0.22, -0.12, -0.05, 0, 0.06, 0.14, 0.26];
+const DEMO_FILL_SHOPS = ["osm-w29907326", "osm-w402789367", "osm-n13710572469", "osm-n9612255223", "osm-w29649575", "osm-n11261962452", "osm-n14235230041", "osm-n13753067222", "osm-w29937186", "osm-n13329516372"];
+const DEMO_CARS = [["2015 Honda Civic", "2016 Toyota Corolla", "2014 Mazda 3"], ["2017 Toyota Camry", "2016 Honda Accord", "2015 Subaru Outback", "2018 Honda CR-V"]];
+const DEMO_IDS = new Set(DEMO_USERS.map(u => u[1]));
+let demoCache = null;
+function demoRows(){
+  if (demoCache) return demoCache;
+  const day = 86400000, now = Date.now(), at = d => new Date(now - d * day).toISOString();
+  const zipOf = id => String((DATA.shops.find(s => s.id === id) || {}).zip || "02139").slice(0, 5);
+  const carSplit = c => { const p = c.split(" "); return { year: p[0], make: p[1], model: p.slice(2).join(" ") }; };
+  const users = DEMO_USERS.map(([name, id, code], i) => ({ id, name: name + " (demo)", code, color: i + 1, demo: true }));
+  const ratings = [], verifications = [], invoices = [], have = {};
+  DEMO_REVIEWS.forEach(([u, shopId, score, note, job, t, car, paid, ago], k) => {
+    const iid = "dinv-" + String(k + 1).padStart(4, "0"), rid = "drev-" + String(k + 1).padStart(4, "0"), ct = ["compact", "midsize"][t];
+    invoices.push({ id: iid, userId: users[u].id, shopId, paid, job, carType: ct, zip: zipOf(shopId), ...carSplit(car), source: "receipt", verified: true, demo: true, date: at(ago) });
+    ratings.push({ id: rid, userId: users[u].id, shopId, invoiceId: iid, liked: score >= 8 ? "loved" : "fine", score, note, date: at(ago), demo: true });
+    verifications.push({ reviewId: rid, ok: true });
+    have[job + "|" + ct] = (have[job + "|" + ct] || 0) + 1;
+  });
+  // Extra receipts (no rating attached) so every job has 7 prices per car type, enough for local ranges.
+  let n = 0;
+  Object.entries(DEMO_MED).forEach(([job, meds], j) => meds.forEach((med, t) => {
+    const ct = ["compact", "midsize"][t];
+    for (let k = have[job + "|" + ct] || 0; k < 7; k++, n++) {
+      const sh = DEMO_FILL_SHOPS[(n * 3 + j) % DEMO_FILL_SHOPS.length], cars = DEMO_CARS[t];
+      invoices.push({ id: "dinv-f" + String(n + 1).padStart(3, "0"), userId: users[n % users.length].id, shopId: sh, paid: Math.round(med * (1 + DEMO_SPREAD[(k * 3 + j) % 7]) / 5) * 5,
+        job, carType: ct, zip: zipOf(sh), ...carSplit(cars[(n + j) % cars.length]), source: "receipt", verified: true, demo: true, date: at(5 + (n * 7) % 160) });
+    }
+  }));
+  return (demoCache = { users, ratings, verifications, invoices });
+}
+function setDemo(on){
+  S.demo = !!on; try { localStorage.setItem("ww_demo", on ? "1" : "0"); } catch (e) {}
+  rebuildNet(); syncInvoices(); render(); toast(on ? "Demo data on. Everything shown is made up." : "Demo data off.");
+}
+S.demo = (() => { try { return localStorage.getItem("ww_demo") === "1"; } catch (e) { return false; } })();
+(function(){
+  const m = /[?&]demo=([01])(?:&|$)/.exec(location.search);
+  if (m) { S.demo = m[1] === "1"; try { localStorage.setItem("ww_demo", m[1]); } catch (e) {} }
+})();
+
 /* ====================== SOCIAL: profiles, friends, ratings ====================== */
 // No passwords: a profile is a random id kept on this phone, plus a short friend code. Everything is
 // stored as append-only records in the shared database; the app works out the current state from them.
@@ -749,20 +828,22 @@ function ago(iso){
 // verified rating per person and shop.
 function rebuildNet(){
   const n = S.net, d = {}; n.mut = (n.mut || 0) + 1; // counts changes, so loadNet can tell its answer went stale mid-flight
-  d.users = new Map(n.users.filter(u => isObj(u) && typeof u.id === "string").map(u => [u.id, u]));
-  d.vmap = new Map(); n.verifications.forEach(v => { if (isObj(v)) d.vmap.set(v.reviewId, v.ok === true); });
-  d.verifiedAll = n.ratings.filter(r => isObj(r) && d.vmap.get(r.id) === true && Number.isFinite(r.score) && typeof r.shopId === "string" && typeof r.userId === "string");
+  const dm = S.demo ? demoRows() : null, users = dm ? n.users.concat(dm.users) : n.users, ratings = dm ? n.ratings.concat(dm.ratings) : n.ratings, vers = dm ? n.verifications.concat(dm.verifications) : n.verifications;
+  d.users = new Map(users.filter(u => isObj(u) && typeof u.id === "string").map(u => [u.id, u]));
+  d.vmap = new Map(); vers.forEach(v => { if (isObj(v)) d.vmap.set(v.reviewId, v.ok === true); });
+  d.verifiedAll = ratings.filter(r => isObj(r) && d.vmap.get(r.id) === true && Number.isFinite(r.score) && typeof r.shopId === "string" && typeof r.userId === "string");
   const latest = new Map(); d.verifiedAll.forEach(r => latest.set(r.userId + "|" + r.shopId, r));
   d.reviews = [...latest.values()].sort((a, b) => String(b._at || b.date).localeCompare(String(a._at || a.date)));
   const state = new Map(); n.friendships.forEach(f => { if (isObj(f) && f.a && f.b) state.set([f.a, f.b].sort().join("|"), f.on !== false); });
   d.friends = new Set();
   if (S.me) state.forEach((on, k) => { const [x, y] = k.split("|"); if (on && (x === S.me.id || y === S.me.id)) d.friends.add(x === S.me.id ? y : x); });
+  if (dm) dm.users.forEach(u => d.friends.add(u.id)); // demo people count as friends while demo data is on
   d.shop = new Map(); d.reviews.forEach(r => { const a = d.shop.get(r.shopId) || { n: 0, sum: 0 }; a.n++; a.sum += r.score; d.shop.set(r.shopId, a); });
   S.net.d = d;
 }
 function syncInvoices(){
   const okInv = new Set(S.net.d.verifiedAll.map(r => r.invoiceId)), seen = new Set(), list = [];
-  for (const i of S.net.invoices) { if (!isObj(i) || seen.has(i.id)) continue; seen.add(i.id); list.push({ ...i, verified: okInv.has(i.id) }); }
+  for (const i of (S.demo ? S.net.invoices.concat(demoRows().invoices) : S.net.invoices)) { if (!isObj(i) || seen.has(i.id)) continue; seen.add(i.id); list.push({ ...i, verified: i.demo === true || okInv.has(i.id) }); }
   DATA.invoices = list.filter(countable);
 }
 function shopStats(id){
@@ -922,7 +1003,7 @@ function renderHome(){
   const saved = S.saved.map(id => DATA.shops.find(s => s.id === id)).filter(Boolean).slice(0, 3);
   const inviter = S.pendingAdd ? [...S.net.users].reverse().find(u => u.code === S.pendingAdd) : null;
   $c.innerHTML = `<div class="pad">
-    <div class="home-top"><span class="wordmark">${ICON.mark}wrenchwise</span>${DATA.isSample ? `<span class="tag">Sample prices</span>` : ""}</div>
+    <div class="home-top"><span class="wordmark">${ICON.mark}wrenchwise</span>${S.demo ? `<span class="tag">Demo data</span>` : DATA.isSample ? `<span class="tag">Sample prices</span>` : ""}</div>
     <section class="hero" id="hero">
       <div class="hero-row"><h1>Check a repair quote before you say yes.</h1>${gaugeSVG()}</div>
       <p>We compare every line with what people near you actually paid for the same job.</p>
@@ -1057,7 +1138,7 @@ function rangeBar(l){
 function confText(l){
   if (l.src === "national") return "National RepairPal estimate, not local prices, so the range is widened";
   if (l.src === "sample") return "Sample price, not real data, so the range is widened";
-  return CONF[l.conf] + (l.n && l.conf !== "rule" ? `, ${l.n} invoices` : "");
+  return CONF[l.conf] + (l.n && l.conf !== "rule" ? `, ${l.n} invoices` : "") + (S.demo && l.src === "invoices" ? " (demo data)" : "");
 }
 const CONF = { strong: "Strong local data", some: "Some local data", limited: "Little local data, so compared with labor-guide prices", rule: "Standard shop-fee rule" };
 function renderVerdict(){
@@ -1343,7 +1424,7 @@ function renderShop(){
     <div style="display:flex;gap:16px;align-items:center;margin:2px 0 18px">${badge(sc, true)}
       <div style="min-width:0"><h2 style="margin:0">${esc(sh.name)}</h2><div class="muted">${esc(placeLine(sh))}${sh.zip ? " " + esc(sh.zip) : ""}</div><div class="muted">${dist(sh).toFixed(1)} mi away</div></div></div>
     <div class="lcard" style="padding:18px"><p style="margin:0 0 6px;font-weight:600">${st.n ? `Average of ${st.n} verified rating${st.n > 1 ? "s" : ""}` : "No verified ratings yet"}</p>
-      <p class="muted" style="margin:0">${st.n ? "Only customers whose receipts we checked are counted. The shop can’t change this score." : "Scores appear after someone logs a repair here and we check the receipt. Be the first."}</p></div>
+      <p class="muted" style="margin:0">${st.n ? "Only customers whose receipts we checked are counted. The shop can’t change this score." + (S.demo ? " Demo data is on, so some of these ratings are made up."  : "") : "Scores appear after someone logs a repair here and we check the receipt. Be the first."}</p></div>
     <div class="acts">
       <a class="act" href="https://www.google.com/maps/dir/?api=1&destination=${sh.lat},${sh.lng}" target="_blank" rel="noopener">Directions</a>
       ${tel ? `<a class="act" href="tel:${tel}">Call</a>` : ""}
@@ -1413,7 +1494,7 @@ function renderFriends(){
       <details class="more"><summary>I already have a profile</summary>
         <label class="fld" style="margin-top:12px"><span>Recovery key</span><input id="fr-key" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
         <button class="btn btn-ghost" onclick="doRestore()">Restore profile</button></details>
-      <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button></p></div>`;
+      <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button> &nbsp; <button class="link" style="font-weight:500;color:var(--ink2)" onclick="setDemo(${!S.demo})">Demo data: ${S.demo ? "on" : "off"}</button></p></div>`;
     return;
   }
   const friends = [...d.friends].map(id => d.users.get(id)).filter(Boolean);
@@ -1428,14 +1509,14 @@ function renderFriends(){
       <button class="small-btn" id="fr-add" style="height:52px;background:var(--green);color:var(--on-green)" onclick="doAddFriend()">Add</button></div>
     <div id="err-fr" style="margin-bottom:14px"></div>
     <div class="sec" style="margin-top:12px"><h3>Your friends${friends.length ? ` (${friends.length})` : ""}</h3></div>
-    ${friends.length ? friends.map(u => `<div class="row" style="cursor:default">${avatarHTML(u, 40)}<span class="grow"><strong>${esc(u.name)}</strong><div class="muted">${d.reviews.filter(r => r.userId === u.id).length} verified rating${d.reviews.filter(r => r.userId === u.id).length === 1 ? "" : "s"}</div></span><button class="x" aria-label="Remove ${esc(u.name)}" onclick="doRemoveFriend('${u.id}')">${ICON.x}</button></div>`).join("")
+    ${friends.length ? friends.map(u => `<div class="row" style="cursor:default">${avatarHTML(u, 40)}<span class="grow"><strong>${esc(u.name)}</strong><div class="muted">${d.reviews.filter(r => r.userId === u.id).length} verified rating${d.reviews.filter(r => r.userId === u.id).length === 1 ? "" : "s"}</div></span>${DEMO_IDS.has(u.id) ? `<span class="vt unknown">Demo</span>` : `<button class="x" aria-label="Remove ${esc(u.name)}" onclick="doRemoveFriend('${u.id}')">${ICON.x}</button>`}</div>`).join("")
       : `<div class="empty" style="padding:14px 0 18px">No friends yet. Share your link or code, or type theirs above.</div>`}
     ${feed.length ? `<div class="sec" style="margin-top:22px"><h3>Activity</h3></div>${feed.map(activityRow).join("")}` : ""}
     <details class="more" style="margin-top:22px"><summary>Recovery key</summary>
       <p class="muted" style="margin:10px 0 8px">Use this to get your profile back on a new phone. Anyone who has it can use your profile, so keep it private.</p>
       <div class="code" style="font-size:17px;letter-spacing:.04em;background:var(--sunk);color:var(--ink)">${S.me.id}</div>
       <button class="btn btn-ghost" style="margin-top:8px;height:46px;font-size:15px" onclick="copyText('${S.me.id}','Recovery key copied')">Copy recovery key</button></details>
-    <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button></p></div>`;
+    <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button> &nbsp; <button class="link" style="font-weight:500;color:var(--ink2)" onclick="setDemo(${!S.demo})">Demo data: ${S.demo ? "on" : "off"}</button></p></div>`;
 }
 
 /* ================================ REVIEWER MODE ======================== */
