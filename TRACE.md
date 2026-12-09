@@ -268,3 +268,13 @@ The playbook is written for a coding agent running on the user's own computer (C
 **Tests (browser pane).** 18 checks: URL switch persists; demo counts (6 users, 24 ratings, 182 receipts, all countable, unique ids, every shop id exists); every job has at least 7 receipts per car type; demo people are friends even without a profile; 18 rated shops with sensible scores; friends screen shows 6 demo friends with no remove buttons; signed-out and signed-in toggle links; switching off leaves no demo ratings, receipts or friends; off, the samples are High, Fair, High; on, they are still High, Fair, High (brake $840 vs 590 to 727; alternator $785 Fair vs 870 to 1036; timing belt $2,220 High via two Very high lines); back on again works. Not checked on a real phone.
 
 **Caveats.** The demo ratings name real businesses with invented, bland reviews, so keep demo mode for presentations and switch it off for anything public. Prices from demo receipts are invented, not data.
+
+---
+
+## Entry 11 — 2026-12-09 — Shop page shows everyone's reviews, friends first
+
+**Prompt.** "the ratings should be app wise, but with friends at the top or like a separate tab."
+
+**Change (index.html).** The shop score was already the average of all verified ratings. The shop page now lists the reviews too, with a Friends / Everyone switch under "Reviews". It opens on Friends when a friend has rated the shop, otherwise on Everyone; Friends with no ratings shows a short message. Reviewer names are first names only.
+
+**Tests (browser pane, simulated server).** 6 of 6 pass: default tab with and without friends, both tabs list the right people, the app-wide average (9.2 and 6.5 give 7.9), the empty message, and no Reviews section on an unrated shop.

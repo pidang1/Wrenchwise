@@ -1399,7 +1399,7 @@ function zoomMap(f){
 }
 
 /* ================================ SHOP PAGE ============================ */
-function openShop(id, back){ S.shopId = id; S.shopBack = back || "shops"; go("shop"); }
+function openShop(id, back){ S.revTab = ""; S.shopId = id; S.shopBack = back || "shops"; go("shop"); }
 function toggleSave(id){
   const was = S.saved.includes(id);
   S.saved = was ? S.saved.filter(x => x !== id) : [...S.saved, id]; save("ww_saved", S.saved);
@@ -1418,7 +1418,8 @@ function renderShop(){
   const sh = DATA.shops.find(x => x.id === S.shopId); if (!sh) return go("shops");
   header("", S.shopBack); tabs(null);
   const sc = shopScore(sh), st = shopStats(sh.id), mine = myRating(sh.id), saved = S.saved.includes(sh.id);
-  const fr = friendReviews(sh.id), web = safeUrl(sh.web), tel = safeTel(sh.phone);
+  const fr = friendReviews(sh.id), all = S.net.d.reviews.filter(r => r.shopId === sh.id), web = safeUrl(sh.web), tel = safeTel(sh.phone);
+  const tab = S.revTab || (fr.length ? "friends" : "all"), shown = tab === "friends" ? fr : all;
   const myInv = S.invoices.find(i => i.shop === sh.name), status = myInv ? invStatusLabel(myInv) : "";
   $c.innerHTML = `<div class="pad">
     <div style="display:flex;gap:16px;align-items:center;margin:2px 0 18px">${badge(sc, true)}
@@ -1431,7 +1432,7 @@ function renderShop(){
       ${web ? `<a class="act" href="${esc(web)}" target="_blank" rel="noopener">Website</a>` : ""}
     </div>
     ${mine ? `<div class="row" style="cursor:default">${badge(mine.score)}<span class="grow"><strong>Your rating</strong><div class="muted">${new Date(mine.date).toLocaleDateString()}${status ? ", " + status.toLowerCase() : ""}</div></span></div>` : ""}
-    ${fr.length ? `<div class="sec" style="margin-top:22px"><h3>Friends who went here</h3></div>${fr.map(r => reviewRow(r, false)).join("")}` : ""}
+    ${all.length ? `<div class="sec" style="margin-top:22px"><h3>Reviews</h3><div class="seg"><button aria-pressed="${tab === "friends"}" onclick="S.revTab='friends';renderShop()">Friends (${fr.length})</button><button aria-pressed="${tab === "all"}" onclick="S.revTab='all';renderShop()">Everyone (${all.length})</button></div></div>${shown.length ? shown.map(r => reviewRow(r, false)).join("") : `<div class="empty" style="padding:12px 0">None of your friends have rated this shop yet.</div>`}` : ""}
     <div style="margin-top:22px">
       <button class="btn btn-primary" onclick="openInvoice('${sh.id}','shop')">Log a repair here</button>
       <button class="btn btn-ghost" aria-pressed="${saved}" onclick="toggleSave('${sh.id}')">${saved ? "Saved" : "Save shop"}</button>
