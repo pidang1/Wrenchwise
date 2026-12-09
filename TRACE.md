@@ -300,3 +300,13 @@ The playbook is written for a coding agent running on the user's own computer (C
 **Change (index.html, demo layer only).** `demoReviews()` adds generated demo ratings to the 48 hand-written ones, so most repair shops have 1 to 3 (deterministic, same on every load). Body, glass, oil-change, dealer and chain shops get none, and about one repair shop in seven is left unrated on purpose so the empty state still shows. Result: 141 demo ratings and 186 demo receipts; shops by rating count [0,1,2,3,4,5+] = [44, 26, 20, 22, 1, 1]; 70 of 114 shops rated.
 
 **Tests (browser pane).** 13 of 13 pass: counts above, 80%+ of rated shops have 1 to 3, no skipped-type shop got a made-up review, unique ids, no user rates a shop twice, all receipts countable, deterministic, still 6 friends, list scrolls, singular and plural shop-page text, demo off leaves nothing and the samples go back to High, Fair, High. With demo on the samples read Very high, Fair, High (brake $840 vs typical $648).
+
+---
+
+## Entry 14 — 2026-12-09 — Checking screen: gauge reveal instead of a fake checklist
+
+**Prompt.** "i dont like the words and checks it gives while it waits, it looks too ai. make it cooler/better"
+
+**Change (index.html).** `renderChecking()` no longer shows four invented progress steps. The result is worked out immediately; the screen plays a short reveal on the green background: the gauge, the quote total counting up to the real amount, "your quote" and "against what people near <ZIP> paid". The needle swings out and settles on the real result (the same needle position the verdict screen uses), then the verdict opens after about 2.3 seconds. With Reduce Motion on, the total and needle show at once and the verdict opens after 0.1 seconds. The history entry is saved once, at the start.
+
+**Tests (browser pane).** Brake sample: the total counted $766 at 0.6 s and $840 at 1.3 s, the needle swung to 150 degrees then settled at 99.6 degrees (High zone), and the verdict opened at about 2.3 s with exactly one history entry. Timing belt sample: gauge and counter render mid-count. Reduce Motion (simulated by overriding the media query): total shown immediately, verdict after 0.4 s, one history entry. Not checked on a real phone.

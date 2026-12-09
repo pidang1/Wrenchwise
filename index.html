@@ -258,6 +258,13 @@ h3{font-weight:600;font-size:18px;letter-spacing:-.015em;margin:0}
 .more{margin-top:16px}
 .more summary{cursor:pointer;font-weight:600;color:var(--ink2);padding:8px 0}
 .rcimg{width:100%;border-radius:14px;display:block}
+
+/* checking: gauge and counting total */
+.ck{padding-top:96px;text-align:center}
+.ck-g{width:250px;margin:0 auto 38px}
+.ck-n{font-weight:800;font-size:68px;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.ck-l{margin:10px 0 0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.ck-s{margin:6px 0 0;font-size:15px;color:var(--on-green2)}
 </style>
 </head>
 <body>
@@ -1158,18 +1165,28 @@ function runCheck(){
 /* ============================== CHECKING ============================== */
 function renderChecking(){
   noHeader(); tabs(null); $c.className = "content green";
-  const steps = ["Reading each line", "Matching standard repair jobs", `Pulling prices near ${S.zip}`, "Scoring each line"];
-  $c.innerHTML = `<div class="pad" style="padding-top:60px">
-    <div style="width:200px;margin:0 auto 30px">${gaugeSVG({ needleClass: "wobble", rot: null, active: null })}</div>
-    <h2 style="text-align:center">Checking your quote</h2>
-    <ul class="check-list">${steps.map((s, i) => `<li id="st${i}"><i>${ICON.tick}</i>${s}</li>`).join("")}</ul></div>`;
-  const fast = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  steps.forEach((_, i) => setTimeout(() => document.getElementById("st" + i)?.classList.add("done"), fast ? 0 : 400 * (i + 1)));
-  setTimeout(() => {
-    S.result = checkQuote(S.lines, S.car, S.zip);
-    S.history.unshift(S.result); S.history = S.history.slice(0, 20); save("ww_history", S.history);
-    go("verdict");
-  }, fast ? 100 : 1900);
+  // The result is worked out straight away; this screen just plays the reveal: the quote total counts up, the needle
+  // swings and settles on the real result, then the verdict opens. No fake progress steps.
+  const res = checkQuote(S.lines, S.car, S.zip), fast = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  S.result = res; S.history.unshift(res); S.history = S.history.slice(0, 20); save("ww_history", S.history);
+  const total = res.quoteTotal, rest = res.verdict === "unknown" ? 0.5 : needleT(res);
+  $c.innerHTML = `<div class="pad ck">
+    <div class="ck-g">${gaugeSVG({ needleClass: "vneedle", rot: 0, active: null })}</div>
+    <div class="ck-n" id="ck-n" aria-live="off">${fast ? money(total) : "$0"}</div>
+    <p class="ck-l">your quote</p>
+    <p class="ck-s">against what people near ${esc(S.zip)} paid</p></div>`;
+  const needle = $c.querySelector(".vneedle"), num = document.getElementById("ck-n");
+  if (fast) { needle.style.transform = `rotate(${rest * 180}deg)`; setTimeout(() => go("verdict"), 100); return; }
+  setTimeout(() => { needle.style.transform = "rotate(150deg)"; }, 60);
+  setTimeout(() => { needle.style.transform = `rotate(${rest * 180}deg)`; }, 760);
+  const t0 = performance.now(), dur = 1100;
+  (function tick(now){
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    if (!document.getElementById("ck-n")) return; // the screen changed
+    num.textContent = money(total * e);
+    if (k < 1) requestAnimationFrame(tick);
+  })(t0);
+  setTimeout(() => { if (S.screen === "checking") go("verdict"); }, 2300);
 }
 
 /* =============================== VERDICT ============================== */
