@@ -278,3 +278,15 @@ The playbook is written for a coding agent running on the user's own computer (C
 **Change (index.html).** The shop score was already the average of all verified ratings. The shop page now lists the reviews too, with a Friends / Everyone switch under "Reviews". It opens on Friends when a friend has rated the shop, otherwise on Everyone; Friends with no ratings shows a short message. Reviewer names are first names only.
 
 **Tests (browser pane, simulated server).** 6 of 6 pass: default tab with and without friends, both tabs list the right people, the app-wide average (9.2 and 6.5 give 7.9), the empty message, and no Reviews section on an unrated shop.
+
+---
+
+## Entry 12 — 2026-12-09 — List could not scroll; demo ratings from non-friends
+
+**Prompt.** "those [map scores] are from just friends? there should be ratings that are not from friends... the list page does not have a scroll bar... maybe make more ratings where friends haven't rated?"
+
+**Bugs and fixes (index.html).**
+- The Shops list could not scroll after switching from Map: `setView` redraws without `go()`, so the map's no-scroll layout class (`mapmode`) stayed on. `renderShops` now sets or clears it every time.
+- Every demo rating came from a demo "friend", so the map had no ratings from strangers. Added 6 demo people who are NOT friends and 24 more demo ratings (48 in total) on shops friends haven't rated, plus a few on shops friends did rate so the Everyone tab differs from Friends.
+
+**Tests (browser pane).** 11 of 12 pass: 12 demo users with only 6 friends, 48 verified ratings, all receipts countable; 33 shops rated, 18 with a friend review; the map shows a pill for every rated shop; the list is scrollable (10,363 px of content in a 662 px window) and actually scrolls; map mode comes back; a shop with both kinds of review shows Friends and Everyone counts; demo off leaves nothing behind. The one mismatch is my own expectation, not a bug: with the denser demo prices the brake sample quote ($840) now scores Very high (typical $643, fair up to $695) instead of High. With demo off the samples are still High, Fair, High.

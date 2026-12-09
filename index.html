@@ -709,7 +709,9 @@ const ICON = {
 // needs the reviewer passcode, and every screen that uses it says "Demo data". Real receipts and ratings are
 // untouched, and turning it off removes it completely.
 const DEMO_USERS = [["Maya", "d3d3d3d300000001", "DMXA22"], ["Jordan", "d3d3d3d300000002", "DMXB33"], ["Sam", "d3d3d3d300000003", "DMXC44"],
-  ["Priya", "d3d3d3d300000004", "DMXD55"], ["Leo", "d3d3d3d300000005", "DMXE66"], ["Dana", "d3d3d3d300000006", "DMXF77"]];
+  ["Priya", "d3d3d3d300000004", "DMXD55"], ["Leo", "d3d3d3d300000005", "DMXE66"], ["Dana", "d3d3d3d300000006", "DMXF77"],
+  ["Chris", "d3d3d3d300000007", "DMXG88"], ["Aisha", "d3d3d3d300000008", "DMXH99"], ["Tom", "d3d3d3d300000009", "DMXJ22"],
+  ["Elena", "d3d3d3d30000000a", "DMXK33"], ["Marcus", "d3d3d3d30000000b", "DMXL44"], ["Nina", "d3d3d3d30000000c", "DMXM55"]]; // the first 6 count as your friends; the rest are other people on the app
 // [user, shop id, score, note, job, car type (0 compact, 1 midsize), car, paid, days ago]
 const DEMO_REVIEWS = [
   [0, "osm-w29907326", 9.4, "Explained every line before starting", "alternator", 1, "2017 Toyota Camry", 810, 6],
@@ -735,7 +737,31 @@ const DEMO_REVIEWS = [
   [1, "osm-w29729546", 8.5, "Took time to explain the options", "timing_belt", 1, "2012 Subaru Outback", 1180, 36],
   [0, "osm-w29794034", 8.0, "Good, would go back", "brake_fluid", 1, "2016 Toyota Camry", 190, 44],
   [3, "osm-w29907326", 9.2, "Easy and clear from start to finish", "ac_recharge", 1, "2018 Toyota Camry", 360, 17],
-  [4, "osm-w29937186", 6.9, "Fine work, long wait", "diagnostic", 0, "2015 Honda Civic", 150, 58]
+  [4, "osm-w29937186", 6.9, "Fine work, long wait", "diagnostic", 0, "2015 Honda Civic", 150, 58],
+  [6, "osm-w29907326", 9.0, "Careful and fair", "brake_front", 1, "2016 Honda Accord", 545, 14],
+  [6, "osm-w196450369", 8.2, "Fast turnaround", "spark_plugs", 1, "2015 Subaru Outback", 240, 33],
+  [6, "osm-n3357074935", 7.1, "Okay, nothing special", "battery", 0, "2013 Honda Fit", 270, 61],
+  [7, "osm-n13710572469", 8.8, "Explained the repair clearly", "alternator", 1, "2017 Honda CR-V", 815, 11],
+  [7, "osm-n854077384", 8.4, "Fair price for the work", "brake_rear", 0, "2014 Toyota Corolla", 425, 26],
+  [7, "osm-w29641433", 6.2, "Took a while but got it done", "starter", 1, "2014 Nissan Altima", 705, 49],
+  [7, "osm-n9612255223", 7.5, "Decent, a bit slow", "spark_plugs", 0, "2015 Honda Civic", 355, 66],
+  [8, "osm-w1047000951", 8.6, "Honest about what could wait", "brake_front", 0, "2015 Mazda 3", 505, 7],
+  [8, "osm-w29822845", 7.9, "Good and reasonable", "ac_recharge", 1, "2016 Toyota Camry", 345, 29],
+  [8, "osm-n6067911687", 8.3, "Quick and friendly", "battery", 1, "2017 Honda Accord", 275, 41],
+  [8, "osm-w29907326", 9.1, "Would recommend", "water_pump", 1, "2015 Subaru Outback", 975, 53],
+  [9, "osm-w196450240", 8.5, "Clear estimate, no surprises", "struts_front", 1, "2016 Honda Accord", 1055, 18],
+  [9, "osm-w576788396", 7.3, "Okay, nothing special", "diagnostic", 0, "2014 Toyota Corolla", 150, 38],
+  [9, "osm-n11178071865", 8.9, "Friendly and thorough", "brake_front", 1, "2018 Toyota Camry", 530, 10],
+  [9, "osm-w402789367", 8.7, "Great communication", "alternator", 0, "2015 Honda Civic", 1040, 25],
+  [10, "osm-w196452105", 6.0, "Fair work, long wait", "brake_rear", 1, "2015 Honda CR-V", 480, 47],
+  [10, "osm-n10847170241", 7.7, "Solid and polite", "spark_plugs", 1, "2016 Toyota Camry", 240, 22],
+  [10, "osm-n13753067222", 8.8, "Fair and fast", "starter", 1, "2017 Honda Accord", 670, 16],
+  [10, "osm-n14235230041", 8.1, "Good value", "brake_front", 0, "2014 Honda Civic", 490, 58],
+  [11, "osm-w29915511", 8.4, "Helpful, explained everything", "timing_belt", 1, "2013 Subaru Outback", 1240, 31],
+  [11, "osm-w196453367", 6.7, "Okay, nothing special", "battery", 1, "2015 Honda Accord", 290, 64],
+  [11, "osm-n13710572469", 9.0, "Clear about what was urgent", "ac_recharge", 0, "2016 Mazda 3", 345, 5],
+  [11, "osm-w29649575", 8.2, "Good communication", "water_pump", 0, "2013 Honda Civic", 705, 42],
+  [11, "osm-n10847187107", 8.0, "Careful with my car", "diagnostic", 1, "2017 Honda CR-V", 155, 13]
 ];
 // Typical Boston-area totals by job: [compact, midsize]. Invented, kept close to the RepairPal national midpoints.
 const DEMO_MED = { brake_front: [500, 540], brake_rear: [430, 470], brake_fluid: [120, 195], alternator: [1050, 800], battery: [260, 280],
@@ -751,7 +777,7 @@ function demoRows(){
   const day = 86400000, now = Date.now(), at = d => new Date(now - d * day).toISOString();
   const zipOf = id => String((DATA.shops.find(s => s.id === id) || {}).zip || "02139").slice(0, 5);
   const carSplit = c => { const p = c.split(" "); return { year: p[0], make: p[1], model: p.slice(2).join(" ") }; };
-  const users = DEMO_USERS.map(([name, id, code], i) => ({ id, name: name + " (demo)", code, color: i + 1, demo: true }));
+  const users = DEMO_USERS.map(([name, id, code], i) => ({ id, name: name + " (demo)", code, color: i + 1, demo: true, friend: i < 6 }));
   const ratings = [], verifications = [], invoices = [], have = {};
   DEMO_REVIEWS.forEach(([u, shopId, score, note, job, t, car, paid, ago], k) => {
     const iid = "dinv-" + String(k + 1).padStart(4, "0"), rid = "drev-" + String(k + 1).padStart(4, "0"), ct = ["compact", "midsize"][t];
@@ -837,7 +863,7 @@ function rebuildNet(){
   const state = new Map(); n.friendships.forEach(f => { if (isObj(f) && f.a && f.b) state.set([f.a, f.b].sort().join("|"), f.on !== false); });
   d.friends = new Set();
   if (S.me) state.forEach((on, k) => { const [x, y] = k.split("|"); if (on && (x === S.me.id || y === S.me.id)) d.friends.add(x === S.me.id ? y : x); });
-  if (dm) dm.users.forEach(u => d.friends.add(u.id)); // demo people count as friends while demo data is on
+  if (dm) dm.users.filter(u => u.friend).forEach(u => d.friends.add(u.id)); // demo people count as friends while demo data is on
   d.shop = new Map(); d.reviews.forEach(r => { const a = d.shop.get(r.shopId) || { n: 0, sum: 0 }; a.n++; a.sum += r.score; d.shop.set(r.shopId, a); });
   S.net.d = d;
 }
@@ -1316,7 +1342,7 @@ const emptyHTML = (cls) => { const e = emptyState(); return `<div class="${cls}"
 const ratingCount = sh => { const n = shopStats(sh.id).n; return n ? `${n} verified rating${n > 1 ? "s" : ""}` : "No ratings yet"; };
 function renderShops(){
   noHeader(); tabs("shops");
-  if (S.shopView === "map") $c.classList.add("mapmode");
+  $c.classList.toggle("mapmode", S.shopView === "map"); // the list must scroll; only the map fills the screen without scrolling
   const list = visibleShops();
   const head = `<div class="shops-head"><div class="t"><h2 style="margin:0">Shops</h2><div class="seg"><button aria-pressed="${S.shopView === "map"}" onclick="setView('map')">Map</button><button aria-pressed="${S.shopView === "list"}" onclick="setView('list')">List</button></div></div>
     <div class="chips">${FILTERS.map(([k, l]) => `<button class="chip" aria-pressed="${S.filters.includes(k)}" onclick="toggleFilter('${k}')">${l}</button>`).join("")}</div></div>`;
