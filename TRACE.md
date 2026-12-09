@@ -290,3 +290,13 @@ The playbook is written for a coding agent running on the user's own computer (C
 - Every demo rating came from a demo "friend", so the map had no ratings from strangers. Added 6 demo people who are NOT friends and 24 more demo ratings (48 in total) on shops friends haven't rated, plus a few on shops friends did rate so the Everyone tab differs from Friends.
 
 **Tests (browser pane).** 11 of 12 pass: 12 demo users with only 6 friends, 48 verified ratings, all receipts countable; 33 shops rated, 18 with a friend review; the map shows a pill for every rated shop; the list is scrollable (10,363 px of content in a 662 px window) and actually scrolls; map mode comes back; a shop with both kinds of review shows Friends and Everyone counts; demo off leaves nothing behind. The one mismatch is my own expectation, not a bug: with the denser demo prices the brake sample quote ($840) now scores Very high (typical $643, fair up to $695) instead of High. With demo off the samples are still High, Fair, High.
+
+---
+
+## Entry 13 — 2026-12-09 — Demo ratings for most shops (1 to 3 each)
+
+**Prompt.** "Average of 1 verified rating ... for most shops, have like 1-3 ratings."
+
+**Change (index.html, demo layer only).** `demoReviews()` adds generated demo ratings to the 48 hand-written ones, so most repair shops have 1 to 3 (deterministic, same on every load). Body, glass, oil-change, dealer and chain shops get none, and about one repair shop in seven is left unrated on purpose so the empty state still shows. Result: 141 demo ratings and 186 demo receipts; shops by rating count [0,1,2,3,4,5+] = [44, 26, 20, 22, 1, 1]; 70 of 114 shops rated.
+
+**Tests (browser pane).** 13 of 13 pass: counts above, 80%+ of rated shops have 1 to 3, no skipped-type shop got a made-up review, unique ids, no user rates a shop twice, all receipts countable, deterministic, still 6 friends, list scrolls, singular and plural shop-page text, demo off leaves nothing and the samples go back to High, Fair, High. With demo on the samples read Very high, Fair, High (brake $840 vs typical $648).

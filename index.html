@@ -772,6 +772,29 @@ const DEMO_FILL_SHOPS = ["osm-w29907326", "osm-w402789367", "osm-n13710572469", 
 const DEMO_CARS = [["2015 Honda Civic", "2016 Toyota Corolla", "2014 Mazda 3"], ["2017 Toyota Camry", "2016 Honda Accord", "2015 Subaru Outback", "2018 Honda CR-V"]];
 const DEMO_IDS = new Set(DEMO_USERS.map(u => u[1]));
 let demoCache = null;
+const DEMO_NOTES_GOOD = ["Fair price and clear communication", "Fixed it right the first time", "Explained what was needed and what could wait", "No surprises on the bill", "Friendly, finished when they said", "Showed me the old parts", "Honest about the options", "Quick and careful", "Answered all my questions", "Would go back"];
+const DEMO_NOTES_MID = ["Okay, nothing special", "Fine work, a bit slow", "Fair price, long wait", "Did the job", "Decent, hard to reach by phone", "Took longer than quoted but got it done"];
+const DEMO_SCORES = [9.3, 8.8, 8.4, 9.1, 7.9, 8.6, 7.2, 8.2, 6.8, 8.9, 7.6, 9.0, 6.4, 8.0, 8.5, 7.4, 9.2, 8.3];
+// Body, glass, oil-change, dealer and chain shops get no made-up reviews; about one repair shop in seven is left unrated on purpose.
+const DEMO_SKIP = /collision|body|glass|sound|valvoline|rivian|mercedes|mirak|honda service|sullivan|monro|meineke|transmission|auto exchange|sunoco|gas &/i;
+// The hand-written reviews above plus generated ones, so most repair shops end up with 1 to 3 ratings. Deterministic: same every load.
+function demoReviews(){
+  const out = DEMO_REVIEWS.slice(), seen = new Set(DEMO_REVIEWS.map(r => r[0] + "|" + r[1])), cnt = {}, jobs = Object.keys(DEMO_MED);
+  DEMO_REVIEWS.forEach(r => { cnt[r[1]] = (cnt[r[1]] || 0) + 1; });
+  [...DATA.shops].sort((a, b) => a.id < b.id ? -1 : 1).forEach((sh, i) => {
+    if (DEMO_SKIP.test(sh.name) || i % 7 === 3) return;
+    const want = 1 + (i * 5 + 2) % 3;
+    for (let k = cnt[sh.id] || 0; k < want; k++) {
+      let u = (i * 5 + k * 7) % DEMO_USERS.length, guard = 0;
+      while (seen.has(u + "|" + sh.id) && guard++ < DEMO_USERS.length) u = (u + 1) % DEMO_USERS.length;
+      seen.add(u + "|" + sh.id);
+      const score = DEMO_SCORES[(i * 7 + k * 5) % DEMO_SCORES.length], job = jobs[(i + k * 3) % jobs.length], t = (i + k) % 2, med = DEMO_MED[job][t];
+      const notes = score >= 8 ? DEMO_NOTES_GOOD : DEMO_NOTES_MID, cars = DEMO_CARS[t];
+      out.push([u, sh.id, score, notes[(i * 3 + k) % notes.length], job, t, cars[(i + k) % cars.length], Math.round(med * (1 + DEMO_SPREAD[(i * 3 + k * 2) % 7]) / 5) * 5, 2 + (i * 11 + k * 17) % 88]);
+    }
+  });
+  return out;
+}
 function demoRows(){
   if (demoCache) return demoCache;
   const day = 86400000, now = Date.now(), at = d => new Date(now - d * day).toISOString();
@@ -779,7 +802,7 @@ function demoRows(){
   const carSplit = c => { const p = c.split(" "); return { year: p[0], make: p[1], model: p.slice(2).join(" ") }; };
   const users = DEMO_USERS.map(([name, id, code], i) => ({ id, name: name + " (demo)", code, color: i + 1, demo: true, friend: i < 6 }));
   const ratings = [], verifications = [], invoices = [], have = {};
-  DEMO_REVIEWS.forEach(([u, shopId, score, note, job, t, car, paid, ago], k) => {
+  demoReviews().forEach(([u, shopId, score, note, job, t, car, paid, ago], k) => {
     const iid = "dinv-" + String(k + 1).padStart(4, "0"), rid = "drev-" + String(k + 1).padStart(4, "0"), ct = ["compact", "midsize"][t];
     invoices.push({ id: iid, userId: users[u].id, shopId, paid, job, carType: ct, zip: zipOf(shopId), ...carSplit(car), source: "receipt", verified: true, demo: true, date: at(ago) });
     ratings.push({ id: rid, userId: users[u].id, shopId, invoiceId: iid, liked: score >= 8 ? "loved" : "fine", score, note, date: at(ago), demo: true });
