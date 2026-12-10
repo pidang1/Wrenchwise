@@ -160,6 +160,6 @@ local, per job and car type), else the RepairPal NATIONAL baseline (labeled "nat
 else the old sample ranges (flagged). Invoices logged in the app carry the total paid and a job, not
 parts and labor, so only the total range comes from them. "Cheaper shops" on the verdict is empty
 until shops have verified invoices (needs a per-shop price index from invoices; not built yet).
-Pending asks: the refined verdict line-card design (briefer text) once the user confirms it; the
-list search box; step 3 (quote reading with in-browser OCR); step 7 (real map tiles and phone
+Step 3 is DONE (TRACE Entry 15): quote photos are read in the browser with Tesseract.js (pinned CDN, photo never uploaded); `parseQuoteText` fills the lines, one-price lines are `bundled`, the person confirms every line. Pending asks: the refined verdict line-card design (briefer text) once the user confirms it; the
+list search box; step 7 (real map tiles and phone
 location; the map is still the hand-drawn schematic and distances use a fixed Cambridge point).

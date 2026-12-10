@@ -164,6 +164,16 @@ h3{font-weight:600;font-size:18px;letter-spacing:-.015em;margin:0}
 .li .n label{font-size:12px;color:var(--ink2);font-weight:500}
 .li .n input{width:100%;height:38px;border:0;border-radius:10px;background:var(--sunk);font:500 15px var(--f);color:var(--ink);padding:0 10px;margin-top:3px}
 .li .n input:focus{outline:2px solid var(--green)}
+.li .n.n2{grid-template-columns:1fr 1fr}
+.li .split{font-size:13px;padding:6px 0 0}
+.ocr{background:var(--card);border-radius:20px;padding:14px 16px;margin:0 0 12px;font-size:14px;color:var(--ink2)}
+.ocr strong{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.ocr .pb{height:6px;border-radius:3px;background:var(--sunk);margin-top:10px;overflow:hidden}
+.ocr .pb i{display:block;height:100%;width:0;background:var(--green);border-radius:3px;transition:width .25s}
+.ocr .acts{display:flex;gap:16px;margin-top:6px}
+.ocr.bad{border-left:3px solid var(--z-very)}
+.ocr.warn{border-left:3px solid var(--z-high)}
+@media (prefers-reduced-motion:reduce){.ocr .pb i{transition:none}}
 .x{width:32px;height:32px;border-radius:50%;border:0;background:var(--sunk);color:var(--ink2);cursor:pointer;display:grid;place-items:center;flex:none}
 
 /* checking */
@@ -594,13 +604,16 @@ function checkQuote(lines, car, zip, invs = DATA.invoices){
     const key = matchJob(l.desc);
     if (key === "shop_fees") { scored.push({ ...l, kind: "fees", total }); continue; }
     if (!key) { scored.push({ ...l, kind: "unmatched", total, verdict: "unknown" }); continue; }
-    laborSum += labor;
+    // A line read from a photo can be one bundled price with no parts/labor split. Its total is still judged against the
+    // total range, but the parts and labor-rate checks are skipped (they would be guesses); only the hours check stays.
+    const bundled = !!l.bundled;
+    laborSum += bundled ? total * 0.5 : labor;
     const r = rangeFor(key, car.type, local, invs);
     const verdict = scoreValue(total, r.total);
     const reasons = [];
-    if (r.parts[2] > 0 && parts > r.parts[2]) reasons.push(`Parts at ${money(parts)} are above what nearby shops charged (${money(r.parts[0])} to ${money(r.parts[2])}).`);
+    if (!bundled && r.parts[2] > 0 && parts > r.parts[2]) reasons.push(`Parts at ${money(parts)} are above what nearby shops charged (${money(r.parts[0])} to ${money(r.parts[2])}).`);
     if (hours > 0 && hours > r.bookHours * R.hoursFlag) reasons.push(`Quoted ${hours} labor hours. The labor guide lists about ${r.bookHours.toFixed(1)}.`);
-    const rate = hours > 0 ? labor / hours : 0;
+    const rate = hours > 0 && !bundled ? labor / hours : 0;
     if (rate > lr.p75) reasons.push(lr.sample ? `Labor rate of ${money(rate)}/hr is above the sample range we use (${money(lr.p25)} to ${money(lr.p75)}/hr, not yet from real invoices).` : `Labor rate of ${money(rate)}/hr is above the local range (${money(lr.p25)} to ${money(lr.p75)}/hr).`);
     const low = total < r.total[0] * R.lowFlag;
     if (low) reasons.unshift(`This price is far below what nearby shops charged (${money(r.total[0])} to ${money(r.total[2])}). Check it for a typo, or ask what the shop is leaving out.`);
@@ -1111,11 +1124,11 @@ function carNext(){
 function renderQuote(){
   header("New check", "car"); tabs(null);
   $c.innerHTML = `<div class="pad">${steps3(2)}
-    <h2>Add the quote</h2><p class="sub">Take a photo, then confirm each line.</p>
+    <h2>Add the quote</h2><p class="sub">Take a photo and we’ll read the lines. You confirm each one.</p>
     <label class="drop"><input type="file" accept="image/*" capture="environment" hidden onchange="addPhoto(this)">
       ${S.photo ? `<img src="${S.photo}" alt="Your quote">` : `<span class="ic">${ICON.cam}</span>`}
       <span><strong>${S.photo ? "Retake the photo" : "Photograph the quote"}</strong><div class="muted">Or pick one from your photos</div></span></label>
-    ${S.photo ? `<p class="note">Reading photos isn’t connected in this prototype. Type the lines or start from a sample.</p>` : ""}
+    <div id="ocr">${ocrHTML()}</div>
     <div class="fld" style="margin:16px 0 8px"><span>Try a sample quote</span></div>
     <div class="chips">${SAMPLES.map((s, i) => `<button class="chip" onclick="useSample(${i})">${s.title}, ${s.car.year} ${s.car.make}</button>`).join("")}</div>
     <div class="sec"><h3>Line items</h3><button class="link" onclick="addLine()">Add a line</button></div>
@@ -1126,9 +1139,13 @@ function renderQuote(){
 }
 const linesHTML = () => S.lines.length ? `<div class="receipt">${S.lines.map(lineEditor).join("")}</div>` : `<p class="muted" style="margin:0 0 12px">No lines yet. Add one, or pick a sample above.</p>`;
 function lineEditor(l, i){
-  return `<div class="li"><div class="d"><input aria-label="What the line is for" placeholder="Front brake pads and rotors" value="${esc(l.desc)}" oninput="upd(${i},'desc',this.value)">
-    <button class="x" aria-label="Remove line" onclick="rmLine(${i})">${ICON.x}</button></div>
-    <div class="n"><label>Parts $<input inputmode="decimal" value="${l.parts || ""}" oninput="upd(${i},'parts',this.value)"></label>
+  const head = `<div class="li"><div class="d"><input aria-label="What the line is for" placeholder="Front brake pads and rotors" value="${esc(l.desc)}" oninput="upd(${i},'desc',this.value)">
+    <button class="x" aria-label="Remove line" onclick="rmLine(${i})">${ICON.x}</button></div>`;
+  // A line read from a photo with one bundled price: show a single total (kept in "labor", since total = parts + labor).
+  if (l.bundled) return head + `<div class="n n2"><label>Line total $<input inputmode="decimal" value="${l.labor || ""}" oninput="upd(${i},'labor',this.value)"></label>
+    <label>Labor hours (if listed)<input inputmode="decimal" value="${l.hours || ""}" oninput="upd(${i},'hours',this.value)"></label></div>
+    <button class="link split" onclick="splitLine(${i})">The paper lists parts and labor separately</button></div>`;
+  return head + `<div class="n"><label>Parts $<input inputmode="decimal" value="${l.parts || ""}" oninput="upd(${i},'parts',this.value)"></label>
     <label>Labor hours<input inputmode="decimal" value="${l.hours || ""}" oninput="upd(${i},'hours',this.value)"></label>
     <label>Labor $<input inputmode="decimal" value="${l.labor || ""}" oninput="upd(${i},'labor',this.value)"></label></div></div>`;
 }
@@ -1142,9 +1159,175 @@ function useSample(i){
   const blank = !String(S.car.year || "").trim() && !String(S.car.make || "").trim() && !String(S.car.model || "").trim();
   if (blank || S.carSample) { S.car = { ...s.car }; S.carSample = true; }
   S.lines = s.lines.map(l => ({ ...l })); if (!/^\d{5}$/.test(S.zip)) S.zip = "02143"; renderQuote(); }
+function splitLine(i){ const l = S.lines[i]; if (!l) return; l.bundled = false; l.parts = ""; redrawLines(); }
 function addPhoto(inp){
   const f = inp.files && inp.files[0]; if (!f) return;
-  const r = new FileReader(); r.onload = () => { S.photo = r.result; if (!S.lines.length) S.lines.push({ desc: "", parts: "", hours: "", labor: "" }); renderQuote(); }; r.readAsDataURL(f);
+  const r = new FileReader();
+  r.onload = () => { S.photo = r.result; Object.assign(S.ocr, { pct: 0, stage: "", title: "", msg: "", kind: "" }); renderQuote(); readQuotePhoto(); };
+  r.readAsDataURL(f);
+}
+
+/* ========================= QUOTE PHOTO READER =========================
+   Text recognition runs in the browser (Tesseract.js, pinned and integrity-checked). The photo never leaves the phone;
+   only the recognition engine and its English data are downloaded the first time. Reading is best effort: the person
+   always confirms or fixes every line, and typing stays a first-class way in. */
+S.ocr = { busy: false, pct: 0, stage: "", title: "", msg: "", kind: "" };
+const OCR_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+const OCR_SRI = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
+let _tessP = null;
+function loadTesseract(){
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (_tessP) return _tessP;
+  _tessP = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = OCR_SRC; s.integrity = OCR_SRI; s.crossOrigin = "anonymous"; s.async = true;
+    s.onload = () => window.Tesseract ? res(window.Tesseract) : rej(new Error("engine"));
+    s.onerror = () => rej(new Error("offline"));
+    document.head.appendChild(s);
+  }).catch(e => { _tessP = null; throw e; });
+  return _tessP;
+}
+
+// Resize, grayscale and stretch the contrast so faint print on a phone photo reads better.
+function prepImage(src){
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const long = Math.max(im.naturalWidth, im.naturalHeight), k = Math.min(2000, Math.max(1400, long)) / long;
+      const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d", { willReadFrequently: true });
+      x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h), p = d.data, hist = new Uint32Array(256);
+      for (let i = 0; i < p.length; i += 4) { const g = (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000 | 0; p[i] = g; hist[g]++; }
+      const n = w * h; let acc = 0, lo = 0, hi = 255;
+      for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * 0.02) { lo = v; break; } }
+      acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= n * 0.02) { hi = v; break; } }
+      const span = Math.max(40, hi - lo);
+      for (let i = 0; i < p.length; i += 4) { let g = (p[i] - lo) * 255 / span; g = g < 0 ? 0 : g > 255 ? 255 : g; p[i] = p[i + 1] = p[i + 2] = g; p[i + 3] = 255; }
+      x.putImageData(d, 0, 0); res(c);
+    };
+    im.onerror = () => rej(new Error("image")); im.src = src;
+  });
+}
+
+/* Turn recognized text into quote lines. Pure function (no page state) so it can be tested on its own.
+   Returns { lines, printedTotal, sum }. Lines carry bundled:true when only one price was found for them. */
+const Q_MONEY = /\$\s?\d[\d,]*(?:\.\d{1,2})?|\b\d{1,3}(?:,\d{3})+\.\d{2}\b|\b\d+\.\d{2}\b/g;
+const Q_RATE = /\$?\s?\d+(?:\.\d+)?\s*(?:\/|per\s+)\s*h(?:ou)?rs?\b/gi;
+const Q_AT = /@\s*\$?\s?\d[\d,]*(?:\.\d+)?(?:\s*(?:\/|per\s+)\s*h(?:ou)?rs?\b)?/gi;
+const Q_HOURS = /(\d+(?:\.\d+)?)\s*(?:hrs?\.?|hours?)(?![a-z])/gi;
+const Q_SKIP = /^(sub\s*-?\s*total|tax\b|taxes|sales\s*tax|state\s*tax|date\b|invoice\b|inv\b|vin\b|mileage|odometer|miles\b|phone|tel\b|fax|customer|name\b|address|licen[sc]e|plate|payment|paid\b|thank|warranty|terms|page\b|www\.|http|email|e-mail|signature|estimate\s*(no|#)|quote\s*(no|#)|work\s*order|ro\s*#|advisor|technician|year\b|make\b|model\b|description\b|qty\b|quantity|item\b|price\b|approved|authori[sz]ed|please|valid\b|vehicle|color|engine|zip\b|deposit|discount|total\s+(parts?|labou?r|tax))/i;
+const Q_TOTAL = /^(grand\s*total|total\s*due|amount\s*due|balance\s*due|estimate\s*total|quote\s*total|total\s*estimate|total\s*price|total)\b/i;
+const Q_STRONG = /^(grand|total\s*due|amount\s*due|balance|estimate|quote)/i;
+const cents = v => String(Math.round(v * 100) / 100);
+function qFields(s){
+  let t = s.replace(Q_AT, " ").replace(Q_RATE, " "), hours = null;
+  t = t.replace(Q_HOURS, (m, h) => { if (hours === null) hours = parseFloat(h); return " "; });
+  const amounts = [];
+  t = t.replace(Q_MONEY, m => { amounts.push(num(m)); return " "; });
+  if (!amounts.length) { // a bare whole number at the end of a line with words before it ("Brake pads 250"), but not a model year
+    const m = t.match(/^(.*[A-Za-z].*?)\s(\d{2,5})\s*$/);
+    if (m && !(+m[2] >= 1950 && +m[2] <= 2035)) { amounts.push(+m[2]); t = m[1]; }
+  }
+  if (amounts.length) t = t.replace(/(\S)\s+\d{1,2}\s*$/, "$1"); // a leftover quantity column ("Oil change  2  $39.99  $79.98")
+  t = t.replace(/\bqty\.?:?\s*\d+\b/gi, " ").replace(/[@$]/g, " ")
+       .replace(/^\s*(?:\d{1,2}\s*[.)]\s+|\d{1,2}\s*x\s+|x\s?\d{1,2}\s+)/i, " ")
+       .replace(/^[\s.\-:_,;=*#]+|[\s.\-:_,;=*#]+$/g, "").replace(/\s{2,}/g, " ").trim();
+  return { hours, amounts, rest: t };
+}
+const sentence = d => d === d.toUpperCase() && /[A-Z]{4}/.test(d) ? d.charAt(0) + d.slice(1).toLowerCase() : d;
+function parseQuoteText(text){
+  const lines = []; let printedTotal = null, strongTotal = false, pending = "", last = null;
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const s = raw.replace(/[|¦]/g, " ").replace(/\.{3,}|_{2,}/g, " ").replace(/[—–]/g, "-").replace(/\s{2,}/g, " ").trim();
+    if (s.length < 2) continue;
+    if (Q_TOTAL.test(s) && !/^total\s+(parts?|labou?r|tax)/i.test(s)) {
+      const f = qFields(s), strong = Q_STRONG.test(s);
+      if (f.amounts.length && (strong || !strongTotal)) { printedTotal = f.amounts[f.amounts.length - 1]; strongTotal = strongTotal || strong; }
+      pending = ""; last = null; continue;
+    }
+    if (Q_SKIP.test(s)) { pending = ""; continue; }
+    const f = qFields(s), amt = f.amounts.length ? f.amounts[f.amounts.length - 1] : null;
+    const generic = /^(parts?|labou?r)(\s+(charges?|cost|total|only))?$/i.exec(f.rest);
+    const both = !generic && f.amounts.length >= 2 && /\bparts?\b/i.test(s) && /\blabou?r\b/i.test(s);
+    if (generic) {
+      const kind = /^p/i.test(generic[1]) ? "parts" : "labor";
+      let t = last;
+      if (!t) { t = { desc: pending || (kind === "parts" ? "Parts" : "Labor"), parts: "", hours: "", labor: "", bundled: false }; pending = ""; lines.push(t); last = t; }
+      else if (amt !== null && t.bundled && t.labor !== "") { // the job line's own price is the other half
+        if (kind === "labor") { t.parts = t.labor; t.labor = ""; } // otherwise the job price stays as the labor half
+      }
+      if (amt !== null) t[kind] = cents((num(t[kind]) || 0) + amt);
+      if (kind === "labor" && f.hours !== null && !t.hours) t.hours = String(f.hours);
+      if (amt !== null) t.bundled = false;
+      continue;
+    }
+    if (both) {
+      const i = s.search(/\b(parts?|labou?r)\b/i), d = qFields(s.slice(0, i)).rest || pending;
+      pending = ""; last = { desc: sentence(d), parts: cents(f.amounts[0]), hours: f.hours !== null ? String(f.hours) : "", labor: cents(f.amounts[1]), bundled: false }; lines.push(last); continue;
+    }
+    if (!f.amounts.length && f.hours === null) { // a description with the prices on the next line(s)
+      if ((f.rest.match(/[A-Za-z]/g) || []).length >= 6) { pending = f.rest; last = null; }
+      continue;
+    }
+    const desc = f.rest.replace(/(\S)[\s-]+(?:labou?r|parts?)$/i, "$1") || pending; // "Brake job - front Labor 2.5 hrs $412" -> "Brake job - front"
+    if (!desc) continue; // a lone number with nothing to attach it to
+    pending = "";
+    last = { desc: sentence(desc), parts: "", hours: f.hours !== null ? String(f.hours) : "", labor: amt !== null ? cents(amt) : "", bundled: true };
+    lines.push(last);
+    if (lines.length >= 30) break;
+  }
+  const sum = lines.reduce((a, l) => a + num(l.parts) + num(l.labor), 0);
+  return { lines, printedTotal, sum };
+}
+
+function ocrHTML(){
+  const o = S.ocr;
+  if (o.busy) return `<div class="ocr" role="status" aria-live="polite"><strong>${o.stage}${o.pct ? ` ${o.pct}%` : ""}</strong>Reading happens on your phone. The photo isn’t uploaded.<div class="pb"><i style="width:${o.pct || 4}%"></i></div></div>`;
+  if (o.msg) return `<div class="ocr ${o.kind}" role="status"><strong>${o.title}</strong>${o.msg}<div class="acts"><button class="link" onclick="readQuotePhoto()">Read the photo again</button></div></div>`;
+  if (S.photo) return `<div class="ocr"><strong>Photo added</strong>We can read the lines from it for you.<div class="acts"><button class="link" onclick="readQuotePhoto()">Read the lines from this photo</button></div></div>`;
+  return "";
+}
+function paintOcr(){ const el = document.getElementById("ocr"); if (el) el.innerHTML = ocrHTML(); }
+async function readQuotePhoto(){
+  const o = S.ocr, photo = S.photo; if (o.busy || !photo) return;
+  Object.assign(o, { busy: true, pct: 0, stage: "Getting the reader ready", title: "", msg: "", kind: "" }); paintOcr();
+  let worker = null;
+  const done = (kind, title, msg, lines) => {
+    if (S.photo !== photo) return; // a different photo was added while this one was being read
+    if (lines) { S.lines = S.lines.filter(l => !l.ocr && (String(l.desc || "").trim() || String(l.parts ?? "").trim() || String(l.labor ?? "").trim())).concat(lines.map(l => ({ ...l, ocr: true }))); }
+    else if (!S.lines.length) S.lines.push({ desc: "", parts: "", hours: "", labor: "" });
+    Object.assign(o, { kind, title, msg }); if (S.screen === "quote") renderQuote();
+  };
+  try {
+    const T = await loadTesseract(), canvas = await prepImage(photo);
+    worker = await T.createWorker("eng", 1, { logger: m => {
+      if (!o.busy) return;
+      if (m.status === "recognizing text") { o.stage = "Reading the quote"; o.pct = Math.min(99, Math.round((m.progress || 0) * 100)); }
+      else if (!o.pct) o.stage = "Getting the reader ready (first time only)";
+      paintOcr();
+    } });
+    await worker.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
+    const { data } = await worker.recognize(canvas), q = parseQuoteText(data.text), conf = Math.round(data.confidence || 0);
+    o.busy = false;
+    if (!q.lines.length) return done("bad", "We couldn’t read any lines", "Try again closer, flat and in good light, with the prices in view. Or type the lines below.", null);
+    const n = q.lines.length, notes = [];
+    if (q.printedTotal !== null && Math.abs(q.sum - q.printedTotal) > Math.max(1, q.printedTotal * 0.02))
+      notes.push(`The lines add up to ${money(q.sum)}, but the paper shows ${money(q.printedTotal)}. Tax or a missed line could explain it.`);
+    else if (q.printedTotal !== null) notes.push(`The lines add up to the ${money(q.printedTotal)} printed on the quote.`);
+    const rough = conf < 60;
+    done(rough || notes.some(t => t.includes("but")) ? "warn" : "", `Read ${n} ${n === 1 ? "line" : "lines"} from your photo`,
+      `${rough ? "The photo was hard to read, so check every number. " : ""}Check each line against the paper and fix anything that’s off. ${notes.join(" ")}`, q.lines);
+  } catch (e) {
+    o.busy = false;
+    done("bad", "We couldn’t read the photo", e && e.message === "offline"
+      ? "The reader needs a connection the first time. Connect and try again, or type the lines below."
+      : "Something went wrong reading it. Try again, or type the lines below.", null);
+  } finally {
+    o.busy = false; try { if (worker) await worker.terminate(); } catch (_) {}
+    if (S.screen === "quote") paintOcr();
+  }
 }
 function runCheck(){
   if (S.screen === "checking") return; // a second tap while the first check is running does nothing
