@@ -343,3 +343,17 @@ The playbook is written for a coding agent running on the user's own computer (C
 - A header row ("Description / Parts / Labor / Amount") was briefly mistaken for a section heading; headings must now stand alone.
 
 **Tests (browser pane, real recognition).** All three demo quotes read in 2 to 2.5 s: lines add up to the printed total exactly each time; verdicts High, Fair, High. A real file set on the upload input (as a phone or laptop would) reads, fills the lines and runs through to the verdict. Text-layout regressions (estimate with tax, parts and labor sub-lines, rate notes, qty columns, table with section headings) still parse. Not tested on a real phone photo.
+
+---
+
+## Entry 17 — 2026-12-10 — Phone quotes from shops the team called
+
+**Prompt.** Pasted 11 figures from shops the team called in person and asked to update the app based on them.
+
+**Change (index.html).** `DATA.phoneQuotes` holds the 11 figures (Guerrero $150/hr plus $100 diagnostic, Good News Garage $100, Vinnie's $90, Magazine Shell $95, Advance Tire $120, Valvoline $114.99, Sullivan $95, Mike's $115, Ell-Bern $103, Jiffy Lube $110, Monro $57), dated December 2026. They show (1) on the shop page of any listed shop with that name, as "We called this shop", and (2) as a "Shops we called (11)" list at the bottom of the Shops list. Seven of the called shops (Guerrero, Good News, Vinnie's, Magazine Shell, Mike's, Ell-Bern, Jiffy Lube) are not in the OpenStreetMap shop list, so they appear only in the list. Chains (Valvoline, Sullivan, Monro, Jiffy Lube) say "at one location" because we do not know which one was called.
+
+**Rule kept.** These are phone quotes, not verified invoices. They are labeled as such and are NOT used in any verdict, score, percentile or cheaper-shops list. The hand-typed sample labor rate ($135/$160/$185) is unchanged, so the sample quotes still give High, Fair, High.
+
+**Open question for the team.** The paste gives only a dollar figure per shop. Only Guerrero's says "per hour". Valvoline, Jiffy Lube and Monro look like oil-change prices. The app therefore shows the figure without a unit (except Guerrero) until the team confirms what was asked. If they are all hourly labor rates, the next step is to use them as the local labor-rate benchmark in place of the sample rate; that would change verdicts and needs the team's OK.
+
+**Tests (browser pane).** Matches: Advance Tire 1 shop, Valvoline 7, Sullivan 2, Monro 1, the other seven 0. Shop pages show the card; a shop that was not called shows none. The list section renders on a phone-sized screen. Samples still High, Fair, High. No console errors except the expected `/api/data` 404 on the static server.

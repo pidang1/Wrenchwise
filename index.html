@@ -304,6 +304,24 @@ const DATA = {
   isSample: true,
   region: { name: "Greater Boston", zipPrefixes: ["018","019","020","021","022","023","024"] },
   laborRate: { p25: 135, median: 160, p75: 185, sample: true },
+  /* Prices our team was quoted when calling shops in person, December 2026. Real, but NOT verified invoices: they are
+     shown on shop pages and in a list on the Shops tab, labeled "phone quote", and are never used in a verdict, a score,
+     the percentiles or the cheaper-shops list (same rule as posted rates). `rx` matches a shop name; `chain` means we
+     called one location of a chain, so the same figure is shown on every location with that wording. */
+  phoneCalled: "Dec 2026",
+  phoneQuotes: [
+    { name: "Guerrero Mobile Mechanics", quote: "$150 per hour, plus a $100 diagnostic", rx: /guerrero/i },
+    { name: "Good News Garage", quote: "$100", rx: /good ?news/i },
+    { name: "Vinnie’s Auto Sport", quote: "$90", rx: /vinnie/i },
+    { name: "Magazine Shell", quote: "$95", rx: /magazine/i },
+    { name: "Advance Tire Company", quote: "$120", rx: /^advance tire/i },
+    { name: "Valvoline Instant Oil Change", quote: "$114.99", rx: /valvoline/i, chain: true },
+    { name: "Sullivan Tire", quote: "$95", rx: /^sullivan/i, chain: true },
+    { name: "Mike’s Auto Repairs", quote: "$115", rx: /^mike.?s auto/i },
+    { name: "Ell-Bern Automotive Service & Tires", quote: "$103", rx: /ell-?bern/i },
+    { name: "Jiffy Lube", quote: "$110", rx: /jiffy/i, chain: true },
+    { name: "Monro Auto Service", quote: "$57", rx: /monro/i, chain: true }
+  ],
   carTypes: {
     compact: { label: "Compact car", parts: 0.85, labor: 1 },
     midsize: { label: "Midsize or SUV", parts: 1, labor: 1 },
@@ -1630,7 +1648,10 @@ function renderShops(){
       return `<button class="row" onclick="openShop('${sh.id}','shops')">${badge(shopScore(sh))}<span class="grow"><strong>${esc(sh.name)}</strong>
         <div class="muted">${esc(sh.city || "Greater Boston")}, ${dist(sh).toFixed(1)} mi, ${ratingCount(sh)}</div>${mine ? `<div class="friends">You gave it ${mine.score.toFixed(1)}</div>` : friendLine(sh)}</span></button>`;
     }).join("") : emptyHTML("empty")}
-    <p class="muted" style="text-align:center;margin-top:14px">Scores come only from customers whose receipts we checked. Shops can’t pay to change them.</p></div>`;
+    <p class="muted" style="text-align:center;margin-top:14px">Scores come only from customers whose receipts we checked. Shops can’t pay to change them.</p>
+    <div class="sec" style="margin-top:22px"><h3>Shops we called (${DATA.phoneQuotes.length})</h3></div>
+    <div class="lcard" style="padding:6px 18px">${DATA.phoneQuotes.map(q => `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span>${esc(q.name)}</span><strong style="text-align:right">${esc(q.quote)}</strong></div>`).join("")}</div>
+    <p class="muted" style="margin-top:8px;font-size:13px">Phone quotes, ${DATA.phoneCalled}. ${phoneNote}</p></div>`;
     return;
   }
   $c.innerHTML = head + `<div class="mapwrap"><svg id="map" viewBox="${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of repair shops near you">${mapInner(list)}</svg>
@@ -1716,6 +1737,8 @@ function reviewRow(r, showShop){
     <div class="muted">${r.note ? `“${esc(r.note)}”` : LIKED[r.liked] ? LIKED[r.liked].label : ""}</div><div class="muted" style="font-size:13px">${ago(r._at || r.date)}</div></span>${badge(r.score)}</button>`;
 }
 const activityRow = r => reviewRow(r, true);
+const phoneQuoteFor = sh => DATA.phoneQuotes.find(q => q.rx.test(sh.name));
+const phoneNote = "Quoted when our team called. It isn’t a verified price and isn’t used in any verdict or score.";
 function renderShop(){
   const sh = DATA.shops.find(x => x.id === S.shopId); if (!sh) return go("shops");
   header("", S.shopBack); tabs(null);
@@ -1733,6 +1756,7 @@ function renderShop(){
       ${tel ? `<a class="act" href="tel:${tel}">Call</a>` : ""}
       ${web ? `<a class="act" href="${esc(web)}" target="_blank" rel="noopener">Website</a>` : ""}
     </div>
+    ${(pq => pq ? `<div class="lcard" style="padding:16px 18px;margin-top:12px"><p style="margin:0 0 4px;font-weight:600">We called this shop: ${esc(pq.quote)}</p><p class="muted" style="margin:0;font-size:13px">Phone quote, ${DATA.phoneCalled}${pq.chain ? `, at one ${esc(pq.name)} location` : ""}. ${phoneNote}</p></div>` : "")(phoneQuoteFor(sh))}
     ${mine ? `<div class="row" style="cursor:default">${badge(mine.score)}<span class="grow"><strong>Your rating</strong><div class="muted">${new Date(mine.date).toLocaleDateString()}${status ? ", " + status.toLowerCase() : ""}</div></span></div>` : ""}
     ${all.length ? `<div class="sec" style="margin-top:22px"><h3>Reviews</h3><div class="seg"><button aria-pressed="${tab === "friends"}" onclick="S.revTab='friends';renderShop()">Friends (${fr.length})</button><button aria-pressed="${tab === "all"}" onclick="S.revTab='all';renderShop()">Everyone (${all.length})</button></div></div>${shown.length ? shown.map(r => reviewRow(r, false)).join("") : `<div class="empty" style="padding:12px 0">None of your friends have rated this shop yet.</div>`}` : ""}
     <div style="margin-top:22px">
