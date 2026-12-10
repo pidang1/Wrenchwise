@@ -327,3 +327,19 @@ The playbook is written for a coding agent running on the user's own computer (C
 **Tests (browser pane).** Parser on 8 messy layouts (estimate with tax, parts/labor sub-lines, `@ rate` lines, qty columns with pipes, dot leaders, caps, bare-number prices, nothing numeric) all give the expected lines and totals after fixing two bugs found by the tests (a rate note swallowed the line price; a quantity digit stayed in the description). A real recognition run on a rendered quote image took about 4 s and read all 4 lines and prices correctly, and the add-up warning fired correctly because the image's tax was not a line. Broken image and blank image show the right messages and keep earlier lines. Bundled line: hours flag still works, split works. Full flow photo lines to checking to verdict works, one history entry. Samples still High, Fair, High (demo off). No console errors except the expected `/api/data` 404 on the static server.
 
 **Known limits.** Tested on a clean rendered image, not on real crumpled or glared phone photos; accuracy there will be lower, which is why every line is confirmed by the person. Layouts with unusual columns may need fixing by hand. The recognition engine needs internet the first time.
+
+---
+
+## Entry 16 — 2026-12-10 — Demo quote images and table-layout reading
+
+**Prompt.** Shared a "Car Repair Quote" template (Parts, Labor and Additional Costs tables, customer sidebar) and asked for a couple of demo examples to upload and see live.
+
+**Demo files.** `demo-quotes/demo-quote-1-brakes.png` (2016 Honda Civic, $940, expect High), `demo-quote-2-alternator.png` (2018 Toyota Camry, $468, expect Fair), `demo-quote-3-timing-belt.png` (2015 Subaru Outback, $1,683, expect High). Made-up shop ("Demo Auto Works", example.com address, 555 phone) and prices, each stating "DEMO quote with made-up prices" in the terms. Also served from the live site at `/demo-quotes/<file>`.
+
+**What the first real run on this layout showed (bugs, then fixed in `parseQuoteText` / `readQuotePhoto`).**
+- Single-block recognition (page mode 6) merged the left sidebar into the table rows and read a ZIP code ("02139") as a price. Recognition now uses automatic layout (mode 3), falling back to single block only if no lines are found. The ZIP/state line is skipped and bare-number prices must be 2-4 digits with no leading zero.
+- Rows are split into cells on wide gaps; the description is the cell just before the numbers, so side-column text is dropped. "Parts", "Labor" and "Additional Costs" headings set the section.
+- Parts rows are merged with the labor row for the same job (or the only labor row), so a job is scored as one line with real parts, hours and labor instead of parts and labor each being compared with a whole-job price. Hours come from the Hours column; because recognition dropped a decimal ("1.5" read as "15"), hours are checked against rate x hours = total and repaired or dropped when they do not fit.
+- A header row ("Description / Parts / Labor / Amount") was briefly mistaken for a section heading; headings must now stand alone.
+
+**Tests (browser pane, real recognition).** All three demo quotes read in 2 to 2.5 s: lines add up to the printed total exactly each time; verdicts High, Fair, High. A real file set on the upload input (as a phone or laptop would) reads, fills the lines and runs through to the verdict. Text-layout regressions (estimate with tax, parts and labor sub-lines, rate notes, qty columns, table with section headings) still parse. Not tested on a real phone photo.

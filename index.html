@@ -1227,7 +1227,7 @@ function qFields(s){
   const amounts = [];
   t = t.replace(Q_MONEY, m => { amounts.push(num(m)); return " "; });
   if (!amounts.length) { // a bare whole number at the end of a line with words before it ("Brake pads 250"), but not a model year
-    const m = t.match(/^(.*[A-Za-z].*?)\s(\d{2,5})\s*$/);
+    const m = t.match(/^(.*[A-Za-z].*?)\s([1-9]\d{1,3})\s*$/);
     if (m && !(+m[2] >= 1950 && +m[2] <= 2035)) { amounts.push(+m[2]); t = m[1]; }
   }
   if (amounts.length) t = t.replace(/(\S)\s+\d{1,2}\s*$/, "$1"); // a leftover quantity column ("Oil change  2  $39.99  $79.98")
@@ -1237,18 +1237,53 @@ function qFields(s){
   return { hours, amounts, rest: t };
 }
 const sentence = d => d === d.toUpperCase() && /[A-Z]{4}/.test(d) ? d.charAt(0) + d.slice(1).toLowerCase() : d;
+// Table layouts (columns separated by wide gaps): a row is [description] [qty or hours] [unit or rate] [total]. The cells before
+// the description (a sidebar printed next to the table) are ignored.
+const Q_NUMCELL = /^\$?\s?\d[\d,]*(?:\.\d+)?\s*(?:%|hrs?\.?|hours?)?$/i;
+const Q_SECTION = /^(parts?|labou?r|additional\s+costs?|other\s+(costs|charges)|misc(ellaneous)?(\s+(fees|charges))?)$/i;
+const Q_TABLEHEAD = /(unit\s*price|total\s*cost|hours\s*\/\s*days|(part|labou?r|cost|item)\s+description)/i;
+function cellRow(cells){
+  let k = cells.length; while (k > 0 && Q_NUMCELL.test(cells[k - 1])) k--;
+  if (!(k >= 1 && k < cells.length)) return null;
+  let desc = cells[k - 1]; // "Brake job - front | Labor 2.5 hrs | $412.00": a cell that is only "Labor 2.5 hrs" belongs with the job name before it
+  if (k >= 2 && /^(parts?|labou?r)(\s+(charges?|cost|total|only))?$/i.test(qFields(desc).rest)) desc = cells[k - 2] + " " + desc;
+  return { desc, nums: cells.slice(k) };
+}
 function parseQuoteText(text){
   const lines = []; let printedTotal = null, strongTotal = false, pending = "", last = null;
+  let section = null, firstSection = null; const partRows = [], laborRows = [];
   for (const raw of String(text || "").split(/\r?\n/)) {
-    const s = raw.replace(/[|¦]/g, " ").replace(/\.{3,}|_{2,}/g, " ").replace(/[—–]/g, "-").replace(/\s{2,}/g, " ").trim();
+    const cells = raw.replace(/[|¦]/g, "   ").replace(/\.{3,}|_{2,}/g, "   ").replace(/[—–]/g, "-").split(/\s{3,}|\t/).map(c => c.replace(/\s+/g, " ").trim()).filter(Boolean);
+    let s, rowHours = null; const cr = cells.length >= 2 ? cellRow(cells) : null;
+    if (cr) {
+      let nums = cr.nums;
+      if (nums.length >= 3) {
+        if (section === "labor" && !/\$/.test(nums[0])) {
+          // hours x rate should equal the row total; recognition often drops the decimal point ("1.5" read as "15"), so check and repair
+          const q = parseFloat(nums[0].replace(/,/g, "")), rate = num(nums[1]), tot = num(nums[2]), ok = h => Math.abs(h * rate - tot) <= Math.max(1, tot * 0.02);
+          rowHours = !(rate > 0 && tot > 0) || ok(q) ? q : ok(q / 10) ? q / 10 : null;
+        }
+        nums = nums.slice(1);
+      }
+      else if (nums.length === 2 && section === "labor" && !/\$/.test(nums[0]) && parseFloat(nums[0]) <= 40 && /\$|\.\d\d$/.test(nums[1])) { rowHours = parseFloat(nums[0]); nums = nums.slice(1); }
+      s = cr.desc + " " + nums.join(" ");
+    } else s = cells.join(" ");
     if (s.length < 2) continue;
+    const sec = cells.length <= 2 ? cells.find(c => Q_SECTION.test(c)) : null; // a heading stands alone (or beside a side-column cell), unlike a "Description / Parts / Labor / Amount" header row
+    if (sec && !cells.some(c => /\d/.test(c) && Q_NUMCELL.test(c)) && !/\d\s*(hrs?|hours?)\b/i.test(s)) { // a section heading: Parts / Labor / Additional Costs
+      section = /^p/i.test(sec) ? "parts" : /^l/i.test(sec) ? "labor" : "extra"; if (firstSection === null) firstSection = lines.length; pending = ""; last = null; continue;
+    }
     if (Q_TOTAL.test(s) && !/^total\s+(parts?|labou?r|tax)/i.test(s)) {
       const f = qFields(s), strong = Q_STRONG.test(s);
       if (f.amounts.length && (strong || !strongTotal)) { printedTotal = f.amounts[f.amounts.length - 1]; strongTotal = strongTotal || strong; }
       pending = ""; last = null; continue;
     }
-    if (Q_SKIP.test(s)) { pending = ""; continue; }
-    const f = qFields(s), amt = f.amounts.length ? f.amounts[f.amounts.length - 1] : null;
+    if (Q_SKIP.test(s) || Q_TABLEHEAD.test(s) || /\b[A-Z]{2}\s+\d{5}\b/.test(s)) { pending = ""; continue; }
+    const f = qFields(s); if (rowHours !== null) f.hours = rowHours;
+    const amt = f.amounts.length ? f.amounts[f.amounts.length - 1] : null;
+    if ((section === "parts" || section === "labor") && amt !== null && f.rest) {
+      (section === "parts" ? partRows : laborRows).push({ desc: sentence(f.rest), amt, hours: f.hours }); continue;
+    }
     const generic = /^(parts?|labou?r)(\s+(charges?|cost|total|only))?$/i.exec(f.rest);
     const both = !generic && f.amounts.length >= 2 && /\bparts?\b/i.test(s) && /\blabou?r\b/i.test(s);
     if (generic) {
@@ -1278,8 +1313,24 @@ function parseQuoteText(text){
     lines.push(last);
     if (lines.length >= 30) break;
   }
+  // A table quote prices parts and labor in separate sections. Put each part with the labor row for the same job (or the
+  // only labor row), so a job is judged as one line instead of its parts and labor being compared with whole-job prices.
+  if (firstSection !== null) {
+    lines.splice(0, firstSection); // anything before the first section heading is header and customer details
+    const merged = laborRows.map(l => ({ desc: l.desc, parts: "", hours: l.hours !== null ? String(l.hours) : "", labor: cents(l.amt), bundled: false, _p: [], key: matchJob(l.desc) }));
+    const loose = [];
+    for (const pr of partRows) {
+      const key = matchJob(pr.desc), tgt = (key && merged.find(m => m.key === key)) || (merged.length === 1 ? merged[0] : null);
+      if (tgt) tgt._p.push(pr); else loose.push({ desc: pr.desc, parts: cents(pr.amt), hours: "", labor: "", bundled: false });
+    }
+    for (const m of merged) {
+      if (m._p.length) { m.parts = cents(m._p.reduce((a, x) => a + x.amt, 0)); if (!m.key) m.desc = m._p.map(x => x.desc).join(", ") + " - " + m.desc; }
+      delete m._p; delete m.key;
+    }
+    lines.unshift(...merged, ...loose);
+  }
   const sum = lines.reduce((a, l) => a + num(l.parts) + num(l.labor), 0);
-  return { lines, printedTotal, sum };
+  return { lines: lines.slice(0, 30), printedTotal, sum };
 }
 
 function ocrHTML(){
@@ -1308,8 +1359,10 @@ async function readQuotePhoto(){
       else if (!o.pct) o.stage = "Getting the reader ready (first time only)";
       paintOcr();
     } });
-    await worker.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
-    const { data } = await worker.recognize(canvas), q = parseQuoteText(data.text), conf = Math.round(data.confidence || 0);
+    await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "1" }); // automatic layout: copes with tables and side columns
+    let { data } = await worker.recognize(canvas), q = parseQuoteText(data.text);
+    if (!q.lines.length) { await worker.setParameters({ tessedit_pageseg_mode: "6" }); ({ data } = await worker.recognize(canvas)); q = parseQuoteText(data.text); } // plain single block
+    const conf = Math.round(data.confidence || 0);
     o.busy = false;
     if (!q.lines.length) return done("bad", "We couldn’t read any lines", "Try again closer, flat and in good light, with the prices in view. Or type the lines below.", null);
     const n = q.lines.length, notes = [];
