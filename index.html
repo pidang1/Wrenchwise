@@ -863,11 +863,9 @@ function setDemo(on){
   S.demo = !!on; try { localStorage.setItem("ww_demo", on ? "1" : "0"); } catch (e) {}
   rebuildNet(); syncInvoices(); render(); toast(on ? "Demo data on. Everything shown is made up." : "Demo data off.");
 }
-S.demo = (() => { try { return localStorage.getItem("ww_demo") === "1"; } catch (e) { return false; } })();
-(function(){
-  const m = /[?&]demo=([01])(?:&|$)/.exec(location.search);
-  if (m) { S.demo = m[1] === "1"; try { localStorage.setItem("ww_demo", m[1]); } catch (e) {} }
-})();
+// Demo data is ALWAYS ON for the class demo (decided 2026-12-10): no toggle, and a saved "off" or ?demo=0 is ignored.
+// To go back to opt-in, set this to the old localStorage / ?demo= check (see TRACE).
+S.demo = true;
 
 /* ====================== SOCIAL: profiles, friends, ratings ====================== */
 // No passwords: a profile is a random id kept on this phone, plus a short friend code. Everything is
@@ -1821,7 +1819,7 @@ function renderFriends(){
       <details class="more"><summary>I already have a profile</summary>
         <label class="fld" style="margin-top:12px"><span>Recovery key</span><input id="fr-key" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
         <button class="btn btn-ghost" onclick="doRestore()">Restore profile</button></details>
-      <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button> &nbsp; <button class="link" style="font-weight:500;color:var(--ink2)" onclick="setDemo(${!S.demo})">Demo data: ${S.demo ? "on" : "off"}</button></p></div>`;
+      <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button></p></div>`;
     return;
   }
   const friends = [...d.friends].map(id => d.users.get(id)).filter(Boolean);
@@ -1843,7 +1841,7 @@ function renderFriends(){
       <p class="muted" style="margin:10px 0 8px">Use this to get your profile back on a new phone. Anyone who has it can use your profile, so keep it private.</p>
       <div class="code" style="font-size:17px;letter-spacing:.04em;background:var(--sunk);color:var(--ink)">${S.me.id}</div>
       <button class="btn btn-ghost" style="margin-top:8px;height:46px;font-size:15px" onclick="copyText('${S.me.id}','Recovery key copied')">Copy recovery key</button></details>
-    <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button> &nbsp; <button class="link" style="font-weight:500;color:var(--ink2)" onclick="setDemo(${!S.demo})">Demo data: ${S.demo ? "on" : "off"}</button></p></div>`;
+    <p style="text-align:center;margin-top:20px"><button class="link" style="font-weight:500;color:var(--ink2)" onclick="go('reviewer')">Reviewer mode</button></p></div>`;
 }
 
 /* ================================ REVIEWER MODE ======================== */

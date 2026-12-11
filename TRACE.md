@@ -357,3 +357,13 @@ The playbook is written for a coding agent running on the user's own computer (C
 **Open question for the team.** The paste gives only a dollar figure per shop. Only Guerrero's says "per hour". Valvoline, Jiffy Lube and Monro look like oil-change prices. The app therefore shows the figure without a unit (except Guerrero) until the team confirms what was asked. If they are all hourly labor rates, the next step is to use them as the local labor-rate benchmark in place of the sample rate; that would change verdicts and needs the team's OK.
 
 **Tests (browser pane).** Matches: Advance Tire 1 shop, Valvoline 7, Sullivan 2, Monro 1, the other seven 0. Shop pages show the card; a shop that was not called shows none. The list section renders on a phone-sized screen. Samples still High, Fair, High. No console errors except the expected `/api/data` 404 on the static server.
+
+---
+
+## Entry 18 — 2026-12-10 — Demo data always on
+
+**Prompt.** "wait i want demo data to always be on."
+
+**Change (index.html).** `S.demo = true` at load. The saved `ww_demo` value and `?demo=0/1` are ignored, and the "Demo data: on/off" link was removed from both Friends screens (it would do nothing). The "Demo data" tag on Home and the per-screen "demo data" notes still show, so made-up data is never presented as real. Demo data is still never written to the shared database. To make it opt-in again, restore the old `localStorage` / `?demo=` check.
+
+**Tests (browser pane).** With `ww_demo` saved as "0" and `?demo=0` in the URL, the page still loads with `S.demo === true` and the Home "Demo data" tag; no toggle on screen; no new console errors (only the expected 404 for /api/data on the local static server).
